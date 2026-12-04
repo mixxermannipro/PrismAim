@@ -4,6 +4,7 @@ Präzises Crosshair-Overlay für **KDE Plasma auf Wayland**. Native C++20/Qt 6,
 echtes Layer-Shell-Overlay, globale F2-Taste, System-Tray und automatische
 Spielerkennung. Kein Injection, kein Eingriff in den Spielprozess.
 
+[![GitHub](https://img.shields.io/badge/GitHub-mixxermannipro%2FPrismAim-181717?logo=github)](https://github.com/mixxermannipro/PrismAim)
 ![Plattform](https://img.shields.io/badge/Plattform-KDE%20Plasma%20Wayland-0A84FF)
 ![Qt](https://img.shields.io/badge/Qt-6.5%2B-41CD52)
 ![Lizenz](https://img.shields.io/badge/Lizenz-MIT-blue)
@@ -53,7 +54,7 @@ bereits vorhanden.
 ## Schnellstart
 
 ```bash
-git clone <dein-repo> PrismAim
+git clone https://github.com/mixxermannipro/PrismAim.git
 cd PrismAim
 
 # Bauen

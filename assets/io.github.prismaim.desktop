@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=PrismAim
+GenericName=Crosshair Overlay
+Comment=Präzises Crosshair-Overlay für KDE Plasma (Wayland)
+Exec=prismaim
+TryExec=prismaim
+Icon=prismaim
+Terminal=false
+Categories=Utility;
+Keywords=crosshair;aim;overlay;gaming;valorant;cs2;fortnite;
+StartupNotify=true
+StartupWMClass=prismaim

@@ -1,0 +1,22 @@
+# Build output
+build/
+build-*/
+cmake-build-*/
+
+# Qt / CMake user files
+CMakeUserPresets.json
+*.user
+*.user.*
+.qmlls.ini
+compile_commands.json
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Local runtime data
+*.log

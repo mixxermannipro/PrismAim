@@ -1,0 +1,261 @@
+# PrismAim
+
+Präzises Crosshair-Overlay für **KDE Plasma auf Wayland**. Native C++20/Qt 6,
+echtes Layer-Shell-Overlay, globale F2-Taste, System-Tray und automatische
+Spielerkennung. Kein Injection, kein Eingriff in den Spielprozess.
+
+![Plattform](https://img.shields.io/badge/Plattform-KDE%20Plasma%20Wayland-0A84FF)
+![Qt](https://img.shields.io/badge/Qt-6.5%2B-41CD52)
+![Lizenz](https://img.shields.io/badge/Lizenz-MIT-blue)
+
+## Funktionen
+
+- **Echtes Wayland-Overlay** über LayerShellQt (`LayerOverlay`, ohne Exclusive
+  Zone, ohne Tastaturfokus, komplett klickdurchlässig).
+- **12 e-sportliche Presets**: TenZ, Demon1, aspas, donk, ZywOo,
+  s1mple/m0NESY, NiKo, Peterbot, Bugha, Clix, T-Shape und Shotgun Ring + Dot.
+  Alle Presets sind normale, editierbare Profile.
+- **Vollständiger Crosshair-Designer**: Kreuz, T-Form, rotierbares X, Center-Punkt,
+  Ring (gestrichelt/offen), Chevron und äußere Linien. Länge X/Y, Stärke,
+  Abstand, Farbe, Deckkraft, Kontur und Fein-Offset (−50 bis +50 px).
+- **Multi-Monitor**: Primärmonitor automatisch oder ein bestimmter Bildschirm.
+- **Live-Vorschau** in der App und sofortige Übernahme ins Overlay.
+- **Globale F2-Taste** über KDE GlobalAccel – auch im Spiel.
+- **System-Tray**: Profil wechseln, pausieren, Overlay umschalten, Einstellungen,
+  Automatik und Beenden.
+- **Spielerkennung** über `/proc` (alle 1,5 s): Regeln verknüpfen Prozessmuster
+  mit Crosshair-Profilen. Alternativen mit `|`, reguläre Ausdrücke mit `re:`.
+- **„Laufendes Spiel erfassen“**: Prozess auswählen, Regel wird automatisch
+  angelegt.
+- **D-Bus-Steuerung** für Skripte und Tastenkombinationen.
+- **Persistenz** in `~/.config/prismaim/config.json` (atomar, mit Sicherung
+  beschädigter Dateien). Import und Export einzelner Profile als JSON.
+- **Eine Instanz**: ein zweiter Start aktiviert das laufende Fenster.
+
+## Voraussetzungen
+
+Getestet mit **Fedora 45**, **KDE Plasma 6 (Wayland)**, Qt 6.11,
+LayerShellQt 6.8 und KF6 GlobalAccel 6.32.
+
+Benötigte Pakete (Fedora):
+
+```bash
+sudo dnf install \
+  gcc-c++ cmake ninja-build \
+  qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland-devel \
+  layer-shell-qt-devel kf6-kglobalaccel-devel
+```
+
+Für den Betrieb werden zusätzlich die Laufzeitpakete von Qt Quick Controls 2
+und LayerShellQt benötigt. Auf einem normalen KDE-Plasma-System sind sie
+bereits vorhanden.
+
+## Schnellstart
+
+```bash
+git clone <dein-repo> PrismAim
+cd PrismAim
+
+# Bauen
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+
+# Starten
+./build/prismaim
+```
+
+Oder bequem installieren:
+
+```bash
+./install.sh
+```
+
+Das Installationsskript baut die App, legt sie unter `~/.local/bin/prismaim` ab,
+installiert Desktop-Datei und Icon und richtet optional den Autostart ein.
+
+## Bedienung
+
+| Aktion | Weg |
+|---|---|
+| Einstellungen ein-/ausblenden | **F2** oder Tray-Symbol |
+| Overlay sofort ein-/ausblenden | Tray → „Overlay anzeigen“ oder D-Bus |
+| Profil wechseln | Tray → „Crosshair-Profil“ oder Designer |
+| Pausieren | Tray → „Crosshair pausieren“ |
+| Spiel automatisch erkennen | Tray → „Automatische Spielerkennung“ |
+| Beenden | Tray → „Beenden“ |
+
+### Kommandozeile
+
+```
+prismaim [Optionen]
+
+  --settings            Einstellungen beim Start anzeigen (Standard)
+  --background          Nur Watcher und Tray starten (kein Fenster)
+  --profile <id>        Crosshair-Profil beim Start auswählen
+  --config <ordner>     Alternativer Konfigurationsordner
+  --no-tray             Kein System-Tray-Icon anlegen
+  --smoke-test          QML, Konfiguration und Start prüfen, dann beenden
+  --version             Version anzeigen
+  -h, --help            Hilfe anzeigen
+```
+
+### D-Bus
+
+Dienst: `io.github.prismaim.Control`
+Pfad: `/io/github/prismaim/Control`
+
+```bash
+# Einstellungen umschalten
+qdbus io.github.prismaim.Control /io/github/prismaim/Control ToggleSettings
+
+# Overlay umschalten
+qdbus io.github.prismaim.Control /io/github/prismaim/Control ToggleOverlay
+
+# Profil setzen (IDs stehen in config.json)
+qdbus io.github.prismaim.Control /io/github/prismaim/Control SetProfile preset-tenz
+```
+
+Verfügbare Methoden: `ToggleSettings`, `ShowSettings`, `HideSettings`,
+`ToggleOverlay`, `SetProfile(QString)`.
+
+Unter Fedora liegt `qdbus` manchmal unter `/usr/lib64/qt6/bin/qdbus`.
+
+## Konfiguration
+
+Alles liegt in:
+
+```
+~/.config/prismaim/config.json
+```
+
+Die Datei wird automatisch angelegt. Profile, Regeln und Einstellungen lassen
+sich in der App bearbeiten; manuelles Editieren ist möglich, aber nicht nötig.
+Einzelne Profile können über den Designer als JSON exportiert und importiert
+werden.
+
+### Eigene Spielregeln
+
+Eine Regel besteht aus:
+
+- **Name** – z. B. `Fortnite`
+- **Muster** – case-insensitiver Teilstring im Prozessnamen oder in der
+  Kommandozeile. Alternativen mit `|`, z. B. `FortniteClient-Win64-Shipping|FortniteLauncher`.
+  Reguläre Ausdrücke beginnen mit `re:`, z. B. `re:^VALORANT`.
+- **Profil** – welches Crosshair beim Start des Spiels aktiv wird.
+
+Die Erkennung liest ausschließlich `/proc/<pid>/comm`, `/proc/<pid>/cmdline`
+und `/proc/<pid>/exe` des eigenen Benutzers. Es findet keine Injection und kein
+Lesen von Spielspeicher statt.
+
+## Bauen und Testen
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+QT_QPA_PLATFORM=offscreen ./build/prismaim --smoke-test
+```
+
+Die Tests prüfen Profil-Serialisierung, Wertebereiche, alle 12 Presets,
+Standard-Spielregeln, Konfigurations-Roundtrip, Import/Export,
+Prozess-Muster und den Renderer.
+
+## Installation
+
+```bash
+./install.sh                 # baut und installiert nach ~/.local
+./install.sh --no-autostart  # ohne Autostart
+./install.sh --systemd       # zusätzlich systemd-User-Dienst
+./install.sh --uninstall     # entfernt Programm, Desktop-Datei und Icon
+```
+
+Alternativ mit eigenem Präfix:
+
+```bash
+PREFIX="$HOME/.local" ./install.sh
+```
+
+Die Deinstallation lässt `~/.config/prismaim/` absichtlich stehen. Lösche den
+Ordner manuell, wenn auch Profile und Regeln entfernt werden sollen.
+
+## Technischer Aufbau
+
+```
+src/
+  CrosshairProfile.*   Wertetyp + Serialisierung/Normalisierung
+  CrosshairPainter.*   pixelgenauer QPainter-Renderer (DPR-korrekt)
+  PresetLibrary.*      12 Presets + Standard-Spielregeln
+  ProfileObject.*      QML-Fassade für das aktive Profil
+  ConfigManager.*      Persistenz, Import/Export, Debounce
+  GameWatcher.*        /proc-Scanner und Regel-Matching
+  CrosshairItem.*      QQuickPaintedItem für QML
+  OverlayWindow.*      LayerShellQt-Overlay + X11-Fallback
+  ShortcutManager.*    KF6 GlobalAccel (F2)
+  AppController.*      Fenster, Tray, Status, Overlay-Logik
+  ControlAdaptor.*     D-Bus-Interface
+  main.cpp             CLI, Einzelinstanz, Start
+qml/
+  Main.qml             Fenster + Sidebar
+  DesignerPage.qml     Crosshair-Designer
+  PresetsPage.qml      Preset-Galerie
+  GamesPage.qml        Automatik und Regeln
+  Overlay.qml          Overlay-Inhalt
+  Theme.qml            Farben und Maße (Singleton)
+  components/          Buttons, Slider, Dialoge, Karten
+tests/
+  tst_core.cpp         Unit-Tests
+```
+
+Das Overlay rendert das Crosshair in ein kleines Bild in Gerätepixeln. Dadurch
+bleiben 1-px-Linien auch bei fraktionaler HiDPI-Skalierung scharf, und es wird
+nur eine winzige Textur hochgeladen. Im Leerlauf entsteht keine GPU-Last.
+
+## Fehlerbehebung
+
+**Overlay erscheint nicht**
+
+- Läuft eine Wayland-Sitzung? `echo $XDG_SESSION_TYPE` sollte `wayland` zeigen.
+- Ist das Overlay aktiv? Tray → „Overlay anzeigen“ oder D-Bus `ToggleOverlay`.
+- Im Automatikmodus erscheint das Overlay nur bei erkanntem Spiel. Schalte
+  testweise auf manuellen Modus oder nutze „Overlay testen“.
+- Prüfe den gewählten Monitor im Designer.
+
+**F2 reagiert nicht**
+
+- KDE GlobalAccel muss im Hintergrund laufen. Prüfe
+  `systemctl --user status plasma-kglobalaccel.service`.
+- Unter „Systemeinstellungen → Kurzbefehle“ kann F2 von einer anderen Anwendung
+  belegt sein.
+
+**Tray-Symbol fehlt**
+
+- KDE Plasma zeigt StatusNotifier-Symbole im Panel. Prüfe, ob die App läuft:
+  `pgrep -a prismaim`.
+- Starte mit `--no-tray` nur dann, wenn du ausschließlich F2/D-Bus nutzt.
+
+**Spiel wird nicht erkannt**
+
+- Öffne „Spiel erfassen“ und wähle den laufenden Prozess aus.
+- Bei Proton/Wine erscheint das Spiel oft als Windows-Prozess. Das Muster wird
+  aus dem Prozessnamen gebildet und kann im Regel-Dialog angepasst werden.
+- Cloud-Gaming (GeForce NOW) ist standardmäßig deaktiviert.
+
+**Protokoll ansehen**
+
+```bash
+QT_LOGGING_RULES="qt.qml.binding.removal.info=true" ./build/prismaim
+```
+
+## Sicherheit und Grenzen
+
+- PrismAim liest nur Prozess-Metadaten des eigenen Benutzers.
+- Es schreibt nicht in Spielprozesse, injiziert keinen Code und umgeht keine
+  Anti-Cheat-Systeme.
+- Ein Crosshair-Overlay kann von Spielen oder Turnier-Regeln als unerlaubt
+  eingestuft werden. Nutze es nur, wo es erlaubt ist.
+- Wayland-Overlays hängen vom Compositor ab. Getestet ist KWin (KDE Plasma).
+  Andere Compositor können Layer-Shell anders behandeln.
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE).

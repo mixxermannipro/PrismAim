@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: MIT
+#include <QtTest>
+
+#include <QJsonObject>
+#include <QTemporaryDir>
+#include <QUrl>
+
+#include "ConfigManager.h"
+#include "CrosshairPainter.h"
+#include "CrosshairProfile.h"
+#include "GameRule.h"
+#include "GameWatcher.h"
+#include "PresetLibrary.h"
+#include "ProfileObject.h"
+
+class CoreTest : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void profileRoundTrip();
+    void profileNormalizeClamps();
+    void presetsAreComplete();
+    void defaultRulesReferencePresets();
+    void configRoundTrip();
+    void configImportExport();
+    void profileObjectEmitsChanged();
+    void ruleValidation();
+    void watcherMatching();
+    void rendererDrawsPixels();
+};
+
+void CoreTest::profileRoundTrip()
+{
+    const CrosshairProfile original = PresetLibrary::peterbot();
+    const CrosshairProfile copy = CrosshairProfile::fromJson(original.toJson());
+
+    QCOMPARE(copy.id, original.id);
+    QCOMPARE(copy.name, original.name);
+    QCOMPARE(copy.color.name(), original.color.name());
+    QCOMPARE(copy.lengthX, original.lengthX);
+    QCOMPARE(copy.lengthY, original.lengthY);
+    QCOMPARE(copy.thickness, original.thickness);
+    QCOMPARE(copy.gap, original.gap);
+    QCOMPARE(copy.dotEnabled, original.dotEnabled);
+    QCOMPARE(copy.outlineEnabled, original.outlineEnabled);
+    QCOMPARE(copy.dotSize, original.dotSize);
+    QCOMPARE(copy.opacity, original.opacity);
+}
+
+void CoreTest::profileNormalizeClamps()
+{
+    CrosshairProfile profile = CrosshairProfile::defaults();
+    profile.rotation = 999;
+    profile.thickness = -8;
+    profile.opacity = 2;
+    profile.gap = 900;
+    profile.offsetX = -400;
+    profile.offsetY = 400;
+    profile.circleRadius = 1;
+    profile.outlineThickness = 9;
+    profile.dotShape = QStringLiteral("triangle");
+    profile.normalize();
+
+    QCOMPARE(profile.rotation, 90);
+    QCOMPARE(profile.thickness, 1);
+    QCOMPARE(profile.opacity, 10);
+    QCOMPARE(profile.gap, 60);
+    QCOMPARE(profile.offsetX, -50);
+    QCOMPARE(profile.offsetY, 50);
+    QCOMPARE(profile.circleRadius, 2);
+    QCOMPARE(profile.outlineThickness, 4);
+    QCOMPARE(profile.dotShape, QStringLiteral("round"));
+    QVERIFY(profile.isValid());
+}
+
+void CoreTest::presetsAreComplete()
+{
+    const CrosshairProfileList presets = PresetLibrary::presets();
+    QCOMPARE(presets.size(), 12);
+
+    QSet<QString> ids;
+    for (const CrosshairProfile &preset : presets) {
+        QVERIFY2(preset.isValid(), qPrintable(preset.name));
+        QVERIFY2(PresetLibrary::isPresetId(preset.id), qPrintable(preset.id));
+        QVERIFY2(!preset.name.isEmpty(), qPrintable(preset.id));
+        QVERIFY2(!ids.contains(preset.id), qPrintable(preset.id));
+        ids.insert(preset.id);
+        QVERIFY(!PresetLibrary::gameForPreset(preset.id).isEmpty());
+    }
+
+    for (const CrosshairProfile &preset : presets)
+        QCOMPARE(PresetLibrary::presetById(preset.id).id, preset.id);
+}
+
+void CoreTest::defaultRulesReferencePresets()
+{
+    const QList<GameRule> rules = PresetLibrary::defaultRules();
+    QVERIFY(rules.size() >= 8);
+
+    QSet<QString> presetIds;
+    for (const CrosshairProfile &preset : PresetLibrary::presets())
+        presetIds.insert(preset.id);
+
+    for (const GameRule &rule : rules) {
+        QVERIFY2(rule.isValid(), qPrintable(rule.gameName));
+        QVERIFY2(presetIds.contains(rule.profileId), qPrintable(rule.profileId));
+        QVERIFY(!rule.pattern.isEmpty());
+    }
+}
+
+void CoreTest::configRoundTrip()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+
+    QString activeId;
+    {
+        ConfigManager config(nullptr, directory.path());
+        activeId = config.activeProfileId();
+        QVERIFY(!activeId.isEmpty());
+        QCOMPARE(config.profiles().size(), 12);
+
+        config.activeProfile()->setName(QStringLiteral("Testprofil"));
+        config.activeProfile()->setThickness(7);
+        config.setPaused(true);
+        config.saveNow();
+    }
+
+    {
+        ConfigManager config(nullptr, directory.path());
+        QCOMPARE(config.activeProfileId(), activeId);
+        QCOMPARE(config.profileName(activeId), QStringLiteral("Testprofil"));
+        QCOMPARE(config.activeProfile()->thickness(), 7);
+        QCOMPARE(config.paused(), true);
+        QCOMPARE(config.profiles().size(), 12);
+    }
+}
+
+void CoreTest::configImportExport()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+
+    ConfigManager config(nullptr, directory.path());
+    const QString sourceId = PresetLibrary::aspas().id;
+    QVERIFY(config.selectProfile(sourceId));
+    const QString exportedName = config.profileName(sourceId);
+
+    const QString path = directory.path() + QStringLiteral("/export.json");
+    QVERIFY(config.exportProfile(sourceId, QUrl::fromLocalFile(path)));
+
+    const QString importedId = config.importProfile(QUrl::fromLocalFile(path));
+    QVERIFY(!importedId.isEmpty());
+    QVERIFY(importedId != sourceId);
+    QCOMPARE(config.profileName(importedId), exportedName);
+    QCOMPARE(config.activeProfileId(), importedId);
+}
+
+void CoreTest::profileObjectEmitsChanged()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+
+    ConfigManager config(nullptr, directory.path());
+    ProfileObject *object = config.activeProfile();
+    QVERIFY(object);
+
+    QSignalSpy spy(object, &ProfileObject::changed);
+    QVERIFY(spy.isValid());
+
+    const int oldThickness = object->thickness();
+    object->setThickness(oldThickness == 5 ? 6 : 5);
+    QCOMPARE(spy.count(), 1);
+    QVERIFY(object->thickness() != oldThickness);
+
+    // The owning ConfigManager must persist the same value.
+    QCOMPARE(config.profileById(config.activeProfileId())
+                 .value(QStringLiteral("thickness")).toInt(),
+             object->thickness());
+
+    QSignalSpy nameSpy(object, &ProfileObject::changed);
+    object->setName(QStringLiteral("Regressionstest"));
+    QCOMPARE(nameSpy.count(), 1);
+    QCOMPARE(config.profileName(config.activeProfileId()),
+             QStringLiteral("Regressionstest"));
+
+    // Switching profiles must notify observers even though the ProfileObject
+    // instance is reused.
+    QSignalSpy switchSpy(object, &ProfileObject::changed);
+    QVERIFY(config.selectProfile(QStringLiteral("preset-donk")));
+    QCOMPARE(switchSpy.count(), 1);
+    QCOMPARE(object->id(), QStringLiteral("preset-donk"));
+}
+
+void CoreTest::ruleValidation()
+{
+    GameRule rule;
+    rule.id = QStringLiteral("x");
+    rule.gameName = QStringLiteral("Test");
+    rule.pattern = QStringLiteral("a");
+    QVERIFY(!rule.isValid());
+    rule.pattern = QStringLiteral("ab");
+    QVERIFY(rule.isValid());
+
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    ConfigManager config(nullptr, directory.path());
+    const int before = config.rules().size();
+
+    QVERIFY(config.addRule(QStringLiteral("Test"), QStringLiteral("a"),
+                           config.activeProfileId()).isEmpty());
+    QVERIFY(!config.lastError().isEmpty());
+    QCOMPARE(config.rules().size(), before);
+
+    const QString ruleId = config.addRule(QStringLiteral("Test"), QStringLiteral("ab"),
+                                          config.activeProfileId());
+    QVERIFY(!ruleId.isEmpty());
+    QCOMPARE(config.rules().size(), before + 1);
+
+    QVERIFY(!config.updateRule(ruleId, {{QStringLiteral("pattern"), QStringLiteral("c")}}));
+    QVERIFY(config.updateRule(ruleId, {{QStringLiteral("pattern"), QStringLiteral("abc")}}));
+
+    // Empty or too-short regex alternatives must never match everything.
+    QVERIFY(!GameWatcher::matchesProcess(QStringLiteral("anything"), QString(),
+                                         QStringLiteral("re:")));
+    QVERIFY(!GameWatcher::matchesProcess(QStringLiteral("anything"), QString(),
+                                         QStringLiteral("re:[")));
+}
+
+void CoreTest::watcherMatching()
+{
+    QVERIFY(GameWatcher::matchesProcess(
+        QStringLiteral("FortniteClient-Win64-Shipping.exe"),
+        QStringLiteral("Z:/Fortnite/FortniteClient-Win64-Shipping.exe"),
+        QStringLiteral("FortniteClient-Win64-Shipping")));
+
+    QVERIFY(GameWatcher::matchesProcess(QStringLiteral("cs2"), QString(),
+                                       QStringLiteral("CS2")));
+    QVERIFY(GameWatcher::matchesProcess(QStringLiteral("r5apex.exe"), QString(),
+                                       QStringLiteral("r5apex|Apex")));
+    QVERIFY(GameWatcher::matchesProcess(QStringLiteral("VALORANT-Win64-Shipping"), QString(),
+                                       QStringLiteral("re:^VALORANT")));
+    QVERIFY(!GameWatcher::matchesProcess(QStringLiteral("dolphin"), QString(),
+                                        QStringLiteral("cs2|VALORANT")));
+    QVERIFY(!GameWatcher::matchesProcess(QStringLiteral("cs2"), QString(),
+                                        QStringLiteral("a")));
+}
+
+void CoreTest::rendererDrawsPixels()
+{
+    const CrosshairProfile profile = PresetLibrary::tenz();
+    const QImage image = CrosshairPainter::render(profile, 1.0);
+
+    QVERIFY(!image.isNull());
+    QVERIFY(image.width() > 0);
+    QVERIFY(image.height() > 0);
+
+    int opaque = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            if (image.pixelColor(x, y).alpha() > 0)
+                ++opaque;
+        }
+    }
+    QVERIFY2(opaque > 0, "renderer produced a fully transparent image");
+
+    const QSizeF smallSize = CrosshairPainter::logicalSize(profile, 1.0);
+    CrosshairProfile longer = profile;
+    longer.lengthX = longer.lengthY = 20;
+    const QSizeF largeSize = CrosshairPainter::logicalSize(longer, 1.0);
+    QVERIFY(largeSize.width() > smallSize.width());
+    QVERIFY(largeSize.height() > smallSize.height());
+}
+
+QTEST_GUILESS_MAIN(CoreTest)
+#include "tst_core.moc"

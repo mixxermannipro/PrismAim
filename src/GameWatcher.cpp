@@ -217,6 +217,12 @@ QVariantList GameWatcher::listProcesses()
 
 bool GameWatcher::matchesProcess(const QString &comm, const QString &cmdline, const QString &pattern)
 {
+    // Only the executable counts. Arguments can contain arbitrary words (file
+    // names, URLs, search terms) and must never trigger a game rule.
+    const QString executable = cmdline.section(QLatin1Char(' '), 0, 0);
+    const QString executableName = QFileInfo(executable).fileName();
+    const QStringList haystack = {comm, executable, executableName};
+
     const QStringList alternatives = pattern.split(QLatin1Char('|'), Qt::SkipEmptyParts);
     for (QString alternative : alternatives) {
         alternative = alternative.trimmed();
@@ -231,14 +237,16 @@ bool GameWatcher::matchesProcess(const QString &comm, const QString &cmdline, co
                                           QRegularExpression::CaseInsensitiveOption);
             if (!expression.isValid())
                 continue;
-            if (expression.match(comm).hasMatch() || expression.match(cmdline).hasMatch())
-                return true;
+            for (const QString &value : haystack) {
+                if (expression.match(value).hasMatch())
+                    return true;
+            }
             continue;
         }
 
-        if (comm.contains(alternative, Qt::CaseInsensitive)
-            || cmdline.contains(alternative, Qt::CaseInsensitive)) {
-            return true;
+        for (const QString &value : haystack) {
+            if (value.contains(alternative, Qt::CaseInsensitive))
+                return true;
         }
     }
     return false;
@@ -254,7 +262,10 @@ void GameWatcher::scan()
         if (!rule.enabled || rule.pattern.trimmed().isEmpty())
             continue;
         for (const ProcessInfo &process : processes) {
-            if (matchesProcess(process.comm, process.cmdline, rule.pattern)) {
+            const QString executable = process.exeName.isEmpty()
+                ? process.cmdline.section(QLatin1Char(' '), 0, 0)
+                : process.exeName;
+            if (matchesProcess(process.comm, executable, rule.pattern)) {
                 matchedRuleId = rule.id;
                 matchedGameName = rule.gameName;
                 break;

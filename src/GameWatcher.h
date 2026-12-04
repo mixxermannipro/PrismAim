@@ -20,8 +20,9 @@ struct ProcessInfo
 
 /**
  * Tiny /proc scanner.  Runs every 1.5 s, matches enabled game rules against
- * comm/cmdline and emits exactly one transition per game session.  No polling
- * of the compositor, no GPU work, no injection.
+ * the process name/executable and emits exactly one transition per game
+ * session.  Arguments are ignored.  No compositor polling, no GPU work, no
+ * injection.
  */
 class GameWatcher : public QObject
 {

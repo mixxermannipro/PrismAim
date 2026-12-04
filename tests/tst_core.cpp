@@ -245,6 +245,24 @@ void CoreTest::watcherMatching()
                                         QStringLiteral("cs2|VALORANT")));
     QVERIFY(!GameWatcher::matchesProcess(QStringLiteral("cs2"), QString(),
                                         QStringLiteral("a")));
+
+    // Arguments must not trigger a rule: an editor or grep with a game name in
+    // its arguments is not a running game.
+    QVERIFY(!GameWatcher::matchesProcess(
+        QStringLiteral("kate"),
+        QStringLiteral("kate /home/user/Fortnite/notes.txt"),
+        QStringLiteral("Fortnite")));
+    QVERIFY(!GameWatcher::matchesProcess(
+        QStringLiteral("bash"),
+        QStringLiteral("bash -c 'grep VALORANT log.txt'"),
+        QStringLiteral("VALORANT")));
+
+    // The full executable name must still match even when comm is truncated to
+    // 15 characters by the kernel.
+    QVERIFY(GameWatcher::matchesProcess(
+        QStringLiteral("FortniteClient-"),
+        QStringLiteral("/games/FortniteClient-Win64-Shipping.exe"),
+        QStringLiteral("FortniteClient-Win64-Shipping")));
 }
 
 void CoreTest::rendererDrawsPixels()

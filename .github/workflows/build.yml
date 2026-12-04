@@ -25,7 +25,7 @@ jobs:
             layer-shell-qt-devel kf6-kglobalaccel-devel
 
       - name: Quellcode auschecken
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Konfigurieren
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release

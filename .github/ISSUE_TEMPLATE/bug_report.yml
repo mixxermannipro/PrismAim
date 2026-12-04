@@ -1,0 +1,67 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie erwartet.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Meldung! Bitte prüfe zuerst die
+        [Fehlerbehebung](https://github.com/mixxermannipro/PrismAim#fehlerbehebung)
+        in der README.
+
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was ist passiert?
+      description: Kurz und klar beschreiben, was nicht funktioniert.
+    validations:
+      required: true
+
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte zum Nachstellen
+      placeholder: |
+        1. PrismAim starten
+        2. Profil „TenZ“ auswählen
+        3. F2 drücken
+        4. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Erwartetes Verhalten
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: PrismAim-Version
+      description: Ausgabe von `prismaim --version`
+      placeholder: "PrismAim 1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Distribution, KDE-Plasma-Version, Qt-Version, Wayland oder X11
+      placeholder: "Fedora 45, KDE Plasma 6.5, Qt 6.11, Wayland"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs und Meldungen
+      description: |
+        Starte PrismAim im Terminal und kopiere relevante Ausgaben.
+        Bitte private Pfade und Benutzernamen entfernen.
+      render: shell
+    validations:
+      required: false

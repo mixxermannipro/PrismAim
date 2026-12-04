@@ -1,0 +1,43 @@
+name: Wunsch oder Idee
+description: Eine neue Funktion oder Verbesserung vorschlagen.
+title: "[Idee]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welches Problem löst die Idee?
+      description: Was fehlt dir im Alltag?
+    validations:
+      required: true
+
+  - type: textarea
+    id: loesung
+    attributes:
+      label: Deine Idee
+      description: Wie könnte die Funktion aussehen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternativen
+    attributes:
+      label: Alternativen
+      description: Gibt es andere Wege oder Werkzeuge, die das schon können?
+    validations:
+      required: false
+
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Bereich
+      options:
+        - Crosshair-Designer
+        - Profi-Presets
+        - Spiele & Automatik
+        - Overlay / Wayland
+        - Hotkey / Tray / D-Bus
+        - Bedienung / Design
+        - Sonstiges
+    validations:
+      required: true

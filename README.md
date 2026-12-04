@@ -5,9 +5,24 @@ echtes Layer-Shell-Overlay, globale F2-Taste, System-Tray und automatische
 Spielerkennung. Kein Injection, kein Eingriff in den Spielprozess.
 
 [![GitHub](https://img.shields.io/badge/GitHub-mixxermannipro%2FPrismAim-181717?logo=github)](https://github.com/mixxermannipro/PrismAim)
+[![Build und Tests](https://github.com/mixxermannipro/PrismAim/actions/workflows/build.yml/badge.svg)](https://github.com/mixxermannipro/PrismAim/actions/workflows/build.yml)
 ![Plattform](https://img.shields.io/badge/Plattform-KDE%20Plasma%20Wayland-0A84FF)
 ![Qt](https://img.shields.io/badge/Qt-6.5%2B-41CD52)
 ![Lizenz](https://img.shields.io/badge/Lizenz-MIT-blue)
+
+![PrismAim – Crosshair-Designer mit Live-Vorschau](assets/screenshot-designer.png)
+
+*Der Designer: Form, Farbe und Position in Echtzeit – die Vorschau zeigt sofort,
+wie das Overlay im Spiel aussieht.*
+
+<details>
+<summary>Weiterer Screenshot: die Profi-Presets</summary>
+
+![PrismAim – Profi-Presets mit Live-Vorschau](assets/screenshot-presets.png)
+
+*Zwölf e-sportliche Vorlagen mit Live-Vorschau und einem Klick anwendbar.*
+
+</details>
 
 ## Funktionen
 
@@ -139,14 +154,17 @@ werden.
 Eine Regel besteht aus:
 
 - **Name** – z. B. `Fortnite`
-- **Muster** – case-insensitiver Teilstring im Prozessnamen oder in der
-  Kommandozeile. Alternativen mit `|`, z. B. `FortniteClient-Win64-Shipping|FortniteLauncher`.
-  Reguläre Ausdrücke beginnen mit `re:`, z. B. `re:^VALORANT`.
+- **Muster** – case-insensitiver Teilstring im Prozessnamen bzw. im Namen der
+  Programmdatei. Alternativen mit `|`, z. B. `FortniteClient-Win64-Shipping|FortniteLauncher`.
+  Reguläre Ausdrücke beginnen mit `re:`, z. B. `re:^VALORANT`. Argumente der
+  Kommandozeile werden bewusst ignoriert, damit etwa ein Editor mit einem
+  Spieletitel im Dateinamen keine Regel auslöst.
 - **Profil** – welches Crosshair beim Start des Spiels aktiv wird.
 
-Die Erkennung liest ausschließlich `/proc/<pid>/comm`, `/proc/<pid>/cmdline`
-und `/proc/<pid>/exe` des eigenen Benutzers. Es findet keine Injection und kein
-Lesen von Spielspeicher statt.
+Die Erkennung liest ausschließlich `/proc/<pid>/comm` und `/proc/<pid>/exe`
+des eigenen Benutzers; die Kommandozeile dient nur als Ersatz, wenn der
+Programmname nicht lesbar ist. Es findet keine Injection und kein Lesen von
+Spielspeicher statt.
 
 ## Bauen und Testen
 

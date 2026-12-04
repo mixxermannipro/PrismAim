@@ -1,0 +1,40 @@
+name: Build und Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Fedora / Qt 6
+    runs-on: ubuntu-latest
+    container: fedora:latest
+
+    steps:
+      - name: Abhängigkeiten installieren
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            gcc-c++ cmake ninja-build git \
+            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland-devel \
+            layer-shell-qt-devel kf6-kglobalaccel-devel
+
+      - name: Quellcode auschecken
+        uses: actions/checkout@v4
+
+      - name: Konfigurieren
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Bauen
+        run: cmake --build build --parallel
+
+      - name: Unit-Tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Smoke-Test
+        run: QT_QPA_PLATFORM=offscreen ./build/prismaim --smoke-test

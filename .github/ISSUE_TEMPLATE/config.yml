@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Anleitung und Fehlerbehebung
+    url: https://github.com/mixxermannipro/PrismAim#fehlerbehebung
+    about: Prüfe zuerst die README – dort stehen Installation, Bedienung und bekannte Stolperfallen.

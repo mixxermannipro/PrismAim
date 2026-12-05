@@ -45,7 +45,6 @@ ApplicationWindow {
 
     component NavItem: Rectangle {
         id: nav
-
         property string glyph: ""
         property string label: ""
         property string hint: ""
@@ -53,16 +52,36 @@ ApplicationWindow {
         signal clicked()
 
         Layout.fillWidth: true
-        implicitHeight: 46
+        implicitHeight: 50
         radius: Theme.radiusSmall
-        color: nav.selected ? Theme.bgElevated : (navHover.hovered ? "#1B1B1F" : "transparent")
-        border.width: nav.selected ? 1 : 0
-        border.color: Theme.border
-        Behavior on color { ColorAnimation { duration: 130 } }
+        color: nav.selected ? Qt.rgba(1, 1, 1, 0.07)
+                            : (navHover.hovered ? Qt.rgba(1, 1, 1, 0.04) : "transparent")
+        Behavior on color {
+            ColorAnimation {
+                duration: Theme.animFast
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        // Accent pill that grows into place when selected.
+        Rectangle {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: 3
+            height: nav.selected ? 22 : 0
+            radius: 1.5
+            color: Theme.accent
+            Behavior on height {
+                NumberAnimation {
+                    duration: Theme.animMedium
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
+            anchors.leftMargin: 14
             anchors.rightMargin: 10
             spacing: 10
 
@@ -73,6 +92,12 @@ ApplicationWindow {
                 font.pixelSize: 15
                 horizontalAlignment: Text.AlignHCenter
                 Layout.preferredWidth: 18
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.animFast
+                        easing.type: Easing.OutCubic
+                    }
+                }
             }
 
             ColumnLayout {
@@ -85,6 +110,12 @@ ApplicationWindow {
                     font.family: Theme.fontFamily
                     font.pixelSize: 12
                     font.weight: nav.selected ? Font.DemiBold : Font.Medium
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.animFast
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                 }
                 Text {
                     visible: nav.hint !== ""
@@ -104,10 +135,13 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
 
+        // ----------------------------------------------------------------
+        // Sidebar – calm glass panel
+        // ----------------------------------------------------------------
         Rectangle {
-            Layout.preferredWidth: 238
+            Layout.preferredWidth: 244
             Layout.fillHeight: true
-            color: "#131315"
+            color: "#151519"
 
             ColumnLayout {
                 anchors.fill: parent
@@ -116,7 +150,7 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.bottomMargin: 18
+                    Layout.bottomMargin: 20
                     spacing: 11
 
                     Item {
@@ -163,16 +197,16 @@ ApplicationWindow {
                 }
 
                 NavItem {
-                    glyph: "✛"
-                    label: "Designer"
-                    hint: "Form, Farbe & Position"
+                    glyph: "◈"
+                    label: "Crosshairs"
+                    hint: "Presets auswählen"
                     selected: stack.currentIndex === 0
                     onClicked: stack.currentIndex = 0
                 }
                 NavItem {
-                    glyph: "◈"
-                    label: "Profi-Presets"
-                    hint: "12 Vorlagen, editierbar"
+                    glyph: "✛"
+                    label: "Designer"
+                    hint: "Form, Farbe & Position"
                     selected: stack.currentIndex === 1
                     onClicked: stack.currentIndex = 1
                 }
@@ -184,19 +218,36 @@ ApplicationWindow {
                     onClicked: stack.currentIndex = 2
                 }
 
+                // --------------------------------------------------------
+                // Activate / deactivate – the main action, glass styled
+                // --------------------------------------------------------
                 Rectangle {
                     id: activateButton
                     Layout.fillWidth: true
-                    Layout.topMargin: 16
+                    Layout.topMargin: 18
                     implicitHeight: 48
                     radius: Theme.radiusSmall
                     property bool crosshairActive: config.overlayEnabled
                     color: crosshairActive
-                           ? (activateHover.hovered ? "#35201D" : "#2A1A18")
-                           : (activateHover.hovered ? "#173823" : "#122A1B")
+                           ? (activateHover.pressed ? "#3A2220"
+                                                    : (activateHover.hovered ? "#33201D" : "#2A1A18"))
+                           : (activateHover.pressed ? "#1A3D27"
+                                                    : (activateHover.hovered ? "#163423" : "#122A1B"))
                     border.width: 1
-                    border.color: crosshairActive ? Theme.danger : Theme.success
-                    Behavior on color { ColorAnimation { duration: 130 } }
+                    border.color: crosshairActive ? "#66FF453A" : "#6630D158"
+                    scale: activateHover.pressed ? 0.97 : 1.0
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.animFast
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: Theme.animFast
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
                     RowLayout {
                         anchors.centerIn: parent
@@ -236,13 +287,14 @@ ApplicationWindow {
 
                 Item { Layout.fillHeight: true }
 
+                // Status card – glass
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 58
                     radius: Theme.radiusSmall
-                    color: Theme.card
+                    color: Qt.rgba(1, 1, 1, 0.05)
                     border.width: 1
-                    border.color: Theme.border
+                    border.color: Theme.glassBorder
 
                     RowLayout {
                         anchors.fill: parent
@@ -255,6 +307,12 @@ ApplicationWindow {
                             radius: 4
                             color: config.paused ? Theme.textFaint
                                    : (app.overlayVisible ? Theme.success : Theme.warning)
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Theme.animFast
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
                         }
 
                         ColumnLayout {
@@ -308,9 +366,14 @@ ApplicationWindow {
         Rectangle {
             Layout.preferredWidth: 1
             Layout.fillHeight: true
-            color: Theme.border
+            color: Theme.glassBorder
         }
 
+        // ----------------------------------------------------------------
+        // Pages – Crosshairs (home), Designer, Spiele & Automatik.
+        // Butterweicher Wechsel: sanftes Ein-/Ausblenden plus dezente
+        // Skalierung, keine hartes Umschalten.
+        // ----------------------------------------------------------------
         StackLayout {
             id: stack
 
@@ -318,15 +381,63 @@ ApplicationWindow {
             Layout.fillHeight: true
             currentIndex: 0
 
-            DesignerPage {
-                onOpenPresets: stack.currentIndex = 1
+            PresetsPage {
+                id: presetsPage
+                opacity: stack.currentIndex === 0 ? 1 : 0
+                scale: stack.currentIndex === 0 ? 1 : 0.985
+                visible: opacity > 0.01
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.animMedium
+                        easing.type: Easing.OutCubic
+                    }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Theme.animMedium
+                        easing.type: Easing.OutCubic
+                    }
+                }
+                onEditRequested: stack.currentIndex = 1
             }
 
-            PresetsPage {
-                onEditRequested: stack.currentIndex = 0
+            DesignerPage {
+                id: designerPage
+                opacity: stack.currentIndex === 1 ? 1 : 0
+                scale: stack.currentIndex === 1 ? 1 : 0.985
+                visible: opacity > 0.01
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.animMedium
+                        easing.type: Easing.OutCubic
+                    }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Theme.animMedium
+                        easing.type: Easing.OutCubic
+                    }
+                }
+                onOpenPresets: stack.currentIndex = 0
             }
 
             GamesPage {
+                id: gamesPage
+                opacity: stack.currentIndex === 2 ? 1 : 0
+                scale: stack.currentIndex === 2 ? 1 : 0.985
+                visible: opacity > 0.01
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.animMedium
+                        easing.type: Easing.OutCubic
+                    }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Theme.animMedium
+                        easing.type: Easing.OutCubic
+                    }
+                }
             }
         }
     }

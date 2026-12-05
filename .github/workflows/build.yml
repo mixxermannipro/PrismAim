@@ -55,14 +55,17 @@ jobs:
       - name: Qt installieren (aqtinstall)
         run: |
           python3 -m pip install --user aqtinstall
-          python3 -m aqt install-qt linux desktop 6.8.3 gcc_64 \
+          # Seit Qt 6.7 heißt die Linux-x64-Architektur linux_gcc_64, nicht gcc_64.
+          # Nur qtbase + qtdeclarative installieren, das braucht das Projekt.
+          python3 -m aqt install-qt linux desktop 6.8.3 linux_gcc_64 \
+            --modules qtbase qtdeclarative \
             --outputdir "$HOME/Qt"
 
       - name: Quellcode auschecken
         uses: actions/checkout@v7
 
       - name: Konfigurieren
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$HOME/Qt/6.8.3/gcc_64"
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$HOME/Qt/6.8.3/linux_gcc_64"
 
       - name: Bauen
         run: cmake --build build --parallel
@@ -89,7 +92,7 @@ jobs:
       - name: Qt installieren (aqtinstall)
         run: |
           pip install aqtinstall
-          aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt
+          aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --modules qtbase qtdeclarative --outputdir C:\Qt
 
       - name: MSVC-Umgebung
         uses: ilammy/msvc-dev-cmd@v1

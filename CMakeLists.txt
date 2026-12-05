@@ -137,8 +137,14 @@ if(KF6GlobalAccel_FOUND)
     target_link_libraries(prismaim PRIVATE KF6::GlobalAccel)
 endif()
 
-target_compile_options(prismaim PRIVATE -Wall -Wextra -Wpedantic)
-target_compile_options(prismaim_core PRIVATE -Wall -Wextra -Wpedantic)
+# Warning flags are compiler-specific: -W* exists on GCC/Clang, MSVC uses /W4.
+if(MSVC)
+    target_compile_options(prismaim PRIVATE /W4)
+    target_compile_options(prismaim_core PRIVATE /W4)
+else()
+    target_compile_options(prismaim PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(prismaim_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
 # ---------------------------------------------------------------------------
 # Tests

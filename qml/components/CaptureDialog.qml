@@ -18,11 +18,46 @@ Dialog {
     anchors.centerIn: Overlay.overlay
     closePolicy: Popup.CloseOnEscape
 
-    background: Rectangle {
-        color: Theme.bgElevated
-        radius: Theme.radius
-        border.width: 1
-        border.color: Theme.border
+    enter: Transition {
+        ParallelAnimation {
+            NumberAnimation {
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: Theme.animFast
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                property: "scale"
+                from: 0.96
+                to: 1
+                duration: Theme.animMedium
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+    exit: Transition {
+        ParallelAnimation {
+            NumberAnimation {
+                property: "opacity"
+                from: 1
+                to: 0
+                duration: Theme.animFast
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                property: "scale"
+                from: 1
+                to: 0.96
+                duration: Theme.animFast
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
+    background: GlassSurface {
+        glassColor: "#F01C1C22"
+        sheenRatio: 0.22
     }
 
     contentItem: ColumnLayout {
@@ -72,10 +107,16 @@ Dialog {
             rightPadding: 12
 
             background: Rectangle {
-                radius: Theme.radiusTiny
-                color: Theme.bg
+                radius: Theme.radiusSmall
+                color: Qt.rgba(1, 1, 1, 0.05)
                 border.width: 1
-                border.color: search.activeFocus ? Theme.accent : Theme.border
+                border.color: search.activeFocus ? Theme.accent : Theme.glassBorder
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: Theme.animFast
+                        easing.type: Easing.OutCubic
+                    }
+                }
             }
         }
 
@@ -83,9 +124,9 @@ Dialog {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Theme.radiusSmall
-            color: Theme.bg
+            color: Qt.rgba(0, 0, 0, 0.25)
             border.width: 1
-            border.color: Theme.border
+            border.color: Theme.glassBorder
             clip: true
 
             ListView {
@@ -114,7 +155,13 @@ Dialog {
                     width: ListView.view ? ListView.view.width : 0
                     height: 48
                     radius: Theme.radiusTiny
-                    color: rowHover.hovered ? Theme.cardHover : "transparent"
+                    color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.animFast
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
                     RowLayout {
                         anchors.fill: parent

@@ -8,12 +8,25 @@ Rectangle {
     property string tooltip: ""
     signal clicked()
 
-    implicitWidth: 26
-    implicitHeight: 26
+    implicitWidth: 28
+    implicitHeight: 28
     radius: Theme.radiusTiny
-    color: hover.hovered ? Theme.border : "transparent"
-    border.width: hover.hovered ? 1 : 0
-    border.color: Theme.borderStrong
+    color: hover.pressed ? Qt.rgba(1, 1, 1, 0.12)
+                         : (hover.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+    scale: hover.pressed ? 0.9 : 1.0
+
+    Behavior on color {
+        ColorAnimation {
+            duration: Theme.animFast
+            easing.type: Easing.OutCubic
+        }
+    }
+    Behavior on scale {
+        NumberAnimation {
+            duration: Theme.animFast
+            easing.type: Easing.OutCubic
+        }
+    }
 
     Text {
         anchors.centerIn: parent
@@ -21,6 +34,12 @@ Rectangle {
         color: hover.hovered ? Theme.text : Theme.textDim
         font.family: Theme.fontFamily
         font.pixelSize: 12
+        Behavior on color {
+            ColorAnimation {
+                duration: Theme.animFast
+                easing.type: Easing.OutCubic
+            }
+        }
     }
 
     HoverHandler { id: hover }

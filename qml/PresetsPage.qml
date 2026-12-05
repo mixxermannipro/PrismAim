@@ -41,14 +41,14 @@ Item {
         ColumnLayout {
             id: contentColumn
 
-            x: 28
-            y: 24
-            width: flick.width - 56
-            spacing: 16
+            x: 32
+            y: 28
+            width: flick.width - 64
+            spacing: 18
 
             PageHeader {
-                title: "Profi-Presets"
-                subtitle: "Zwölf e-sportliche Vorlagen. Jede ist ein normales Profil und bleibt voll editierbar."
+                title: "Crosshairs"
+                subtitle: "Klick auf eine Karte wählt das Crosshair aus. „Bearbeiten“ öffnet den Designer für genau dieses Profil."
 
                 AppButton {
                     text: "Presets wiederherstellen"
@@ -75,13 +75,37 @@ Item {
                         id: card
 
                         required property var modelData
+                        property bool isActive: config.activeProfileId === modelData.id
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 248
+                        Layout.preferredHeight: 252
                         radius: Theme.radius
-                        color: Theme.card
+                        color: cardHover.pressed ? Qt.rgba(1, 1, 1, 0.03)
+                             : (cardHover.hovered ? Qt.rgba(1, 1, 1, 0.075)
+                                                  : Qt.rgba(1, 1, 1, 0.045))
                         border.width: 1
-                        border.color: config.activeProfileId === modelData.id ? Theme.accent : Theme.border
+                        border.color: card.isActive ? Theme.accent
+                                      : (cardHover.hovered ? Theme.borderStrong : Theme.glassBorder)
+                        scale: cardHover.pressed ? 0.99 : (cardHover.hovered ? 1.01 : 1.0)
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.animFast
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        Behavior on border.color {
+                            ColorAnimation {
+                                duration: Theme.animFast
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: Theme.animFast
+                                easing.type: Easing.OutCubic
+                            }
+                        }
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -90,7 +114,7 @@ Item {
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 108
+                                Layout.preferredHeight: 112
                                 radius: Theme.radiusSmall
                                 clip: true
 
@@ -139,6 +163,41 @@ Item {
                                         font.pixelSize: 9
                                     }
                                 }
+
+                                // Active check badge
+                                Rectangle {
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: 8
+                                    width: 20
+                                    height: 20
+                                    radius: 10
+                                    color: Theme.accent
+                                    opacity: card.isActive ? 1 : 0
+                                    scale: card.isActive ? 1 : 0.6
+                                    visible: opacity > 0.01
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Theme.animFast
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                    Behavior on scale {
+                                        NumberAnimation {
+                                            duration: Theme.animFast
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "✓"
+                                        color: "#FFFFFF"
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                    }
+                                }
                             }
 
                             Text {
@@ -173,31 +232,34 @@ Item {
                                 }
 
                                 Item { Layout.fillWidth: true }
+
+                                Text {
+                                    visible: card.isActive
+                                    text: "aktiv"
+                                    color: Theme.accent
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 9
+                                    font.weight: Font.DemiBold
+                                }
                             }
 
                             Item { Layout.fillHeight: true }
 
-                            RowLayout {
+                            AppButton {
+                                text: "Bearbeiten"
+                                compact: true
+                                subtle: true
                                 Layout.fillWidth: true
-                                spacing: 6
-
-                                AppButton {
-                                    text: config.activeProfileId === card.modelData.id ? "Aktiv" : "Anwenden"
-                                    primary: config.activeProfileId === card.modelData.id
-                                    compact: true
-                                    Layout.fillWidth: true
-                                    onClicked: config.selectProfile(card.modelData.id)
-                                }
-                                AppButton {
-                                    text: "Bearbeiten"
-                                    compact: true
-                                    Layout.fillWidth: true
-                                    onClicked: {
-                                        config.selectProfile(card.modelData.id);
-                                        page.editRequested();
-                                    }
+                                onClicked: {
+                                    config.selectProfile(card.modelData.id);
+                                    page.editRequested();
                                 }
                             }
+                        }
+
+                        HoverHandler { id: cardHover }
+                        TapHandler {
+                            onTapped: config.selectProfile(card.modelData.id)
                         }
                     }
                 }
@@ -228,9 +290,16 @@ Item {
                         Layout.fillWidth: true
                         implicitHeight: 58
                         radius: Theme.radiusSmall
-                        color: customHover.hovered ? Theme.cardHover : Theme.bgElevated
+                        color: customHover.hovered ? Qt.rgba(1, 1, 1, 0.06)
+                                                   : Qt.rgba(1, 1, 1, 0.03)
                         border.width: 1
-                        border.color: config.activeProfileId === modelData.id ? Theme.accent : Theme.border
+                        border.color: config.activeProfileId === modelData.id ? Theme.accent : Theme.glassBorder
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.animFast
+                                easing.type: Easing.OutCubic
+                            }
+                        }
 
                         RowLayout {
                             anchors.fill: parent
@@ -241,7 +310,7 @@ Item {
                             Rectangle {
                                 width: 34
                                 height: 34
-                                radius: 8
+                                radius: Theme.radiusTiny
                                 color: Theme.bg
 
                                 CrosshairItem {
@@ -273,13 +342,9 @@ Item {
                             }
 
                             AppButton {
-                                text: "Anwenden"
-                                compact: true
-                                onClicked: config.selectProfile(customRow.modelData.id)
-                            }
-                            AppButton {
                                 text: "Bearbeiten"
                                 compact: true
+                                subtle: true
                                 onClicked: {
                                     config.selectProfile(customRow.modelData.id);
                                     page.editRequested();
@@ -292,6 +357,9 @@ Item {
                         }
 
                         HoverHandler { id: customHover }
+                        TapHandler {
+                            onTapped: config.selectProfile(customRow.modelData.id)
+                        }
                     }
                 }
             }

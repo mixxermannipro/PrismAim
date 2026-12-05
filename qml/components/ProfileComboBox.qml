@@ -39,10 +39,16 @@ ComboBox {
     }
 
     background: Rectangle {
-        radius: Theme.radiusTiny
-        color: Theme.bgElevated
+        radius: Theme.radiusSmall
+        color: Qt.rgba(1, 1, 1, 0.05)
         border.width: 1
-        border.color: root.activeFocus ? Theme.accent : Theme.border
+        border.color: root.activeFocus ? Theme.accent : Theme.glassBorder
+        Behavior on border.color {
+            ColorAnimation {
+                duration: Theme.animFast
+                easing.type: Easing.OutCubic
+            }
+        }
     }
 
     contentItem: Text {
@@ -66,15 +72,54 @@ ComboBox {
     }
 
     popup: Popup {
-        y: root.height + 4
+        y: root.height + 6
         width: root.width
-        padding: 4
+        padding: 5
+
+        enter: Transition {
+            ParallelAnimation {
+                NumberAnimation {
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: Theme.animFast
+                    easing.type: Easing.OutCubic
+                }
+                NumberAnimation {
+                    property: "scale"
+                    from: 0.96
+                    to: 1
+                    duration: Theme.animFast
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+        exit: Transition {
+            ParallelAnimation {
+                NumberAnimation {
+                    property: "opacity"
+                    from: 1
+                    to: 0
+                    duration: Theme.animFast
+                    easing.type: Easing.OutCubic
+                }
+                NumberAnimation {
+                    property: "scale"
+                    from: 1
+                    to: 0.96
+                    duration: Theme.animFast
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+
         background: Rectangle {
             color: Theme.bgElevated
             radius: Theme.radiusSmall
             border.width: 1
             border.color: Theme.border
         }
+
         contentItem: ListView {
             clip: true
             implicitHeight: Math.min(contentHeight, 280)
@@ -93,7 +138,13 @@ ComboBox {
 
                 background: Rectangle {
                     radius: Theme.radiusTiny - 2
-                    color: item.highlighted ? Theme.border : "transparent"
+                    color: item.highlighted ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.animFast
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                 }
 
                 contentItem: Text {

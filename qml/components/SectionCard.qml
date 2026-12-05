@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import PrismAim
 
-Rectangle {
+GlassSurface {
     id: root
 
     property string title: ""
@@ -11,12 +11,9 @@ Rectangle {
     property bool expanded: true
     default property alias content: contentColumn.data
 
+    glassColor: Theme.glassStrong
     Layout.fillWidth: true
     implicitHeight: layout.implicitHeight + 36
-    radius: Theme.radius
-    color: Theme.card
-    border.width: 1
-    border.color: Theme.border
 
     ColumnLayout {
         id: layout
@@ -63,7 +60,14 @@ Rectangle {
             id: contentColumn
             Layout.fillWidth: true
             spacing: 12
-            visible: !root.collapsible || root.expanded
+            opacity: (root.collapsible && !root.expanded) ? 0 : 1
+            visible: opacity > 0.01
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.animMedium
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
     }
 }

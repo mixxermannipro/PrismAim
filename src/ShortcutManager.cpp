@@ -3,7 +3,9 @@
 
 #include <QAction>
 
+#ifdef PRISMAIM_HAVE_KGLOBALACCEL
 #include <KGlobalAccel>
+#endif
 
 ShortcutManager::ShortcutManager(QObject *parent)
     : QObject(parent)
@@ -16,14 +18,23 @@ ShortcutManager::ShortcutManager(QObject *parent)
 
 ShortcutManager::~ShortcutManager()
 {
+#ifdef PRISMAIM_HAVE_KGLOBALACCEL
     if (m_action)
         KGlobalAccel::self()->removeAllShortcuts(m_action);
+#endif
 }
 
 bool ShortcutManager::registerToggleShortcut(const QKeySequence &sequence)
 {
     m_sequence = sequence;
+#ifdef PRISMAIM_HAVE_KGLOBALACCEL
     return KGlobalAccel::setGlobalShortcut(m_action, sequence);
+#else
+    // Without KF6 GlobalAccel there is no global shortcut API on this
+    // platform.  F2 still works while the settings window has focus; the
+    // tray remains the reliable way to reach the app.
+    return false;
+#endif
 }
 
 QString ShortcutManager::shortcutText() const

@@ -12,12 +12,16 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS
     Qml
     Quick
     QuickControls2
-    DBus
     Widgets
     Test
 )
-find_package(LayerShellQt REQUIRED)
-find_package(KF6GlobalAccel REQUIRED)
+
+# Optional platform integrations.  Everything is auto-detected: on KDE/Wayland
+# the full stack is used, elsewhere PrismAim degrades gracefully (generic
+# topmost overlay, no global shortcut, no D-Bus control interface).
+find_package(Qt6 6.5 QUIET COMPONENTS DBus)
+find_package(LayerShellQt QUIET)
+find_package(KF6GlobalAccel QUIET)
 
 qt_standard_project_setup()
 
@@ -91,13 +95,19 @@ qt_add_executable(prismaim
     src/main.cpp
     src/AppController.cpp
     src/AppController.h
-    src/ControlAdaptor.cpp
-    src/ControlAdaptor.h
     src/OverlayWindow.cpp
     src/OverlayWindow.h
     src/ShortcutManager.cpp
     src/ShortcutManager.h
 )
+
+if(TARGET Qt6::DBus)
+    target_sources(prismaim PRIVATE
+        src/ControlAdaptor.cpp
+        src/ControlAdaptor.h
+    )
+    target_compile_definitions(prismaim PRIVATE PRISMAIM_HAVE_DBUS)
+endif()
 
 qt_add_qml_module(prismaim
     URI PrismAim
@@ -112,14 +122,29 @@ target_link_libraries(prismaim PRIVATE
     prismaim_core
     Qt6::Quick
     Qt6::QuickControls2
-    Qt6::DBus
     Qt6::Widgets
-    LayerShellQt::Interface
-    KF6::GlobalAccel
 )
 
-target_compile_options(prismaim PRIVATE -Wall -Wextra -Wpedantic)
-target_compile_options(prismaim_core PRIVATE -Wall -Wextra -Wpedantic)
+if(TARGET Qt6::DBus)
+    target_link_libraries(prismaim PRIVATE Qt6::DBus)
+endif()
+if(LayerShellQt_FOUND)
+    target_compile_definitions(prismaim PRIVATE PRISMAIM_HAVE_LAYER_SHELL)
+    target_link_libraries(prismaim PRIVATE LayerShellQt::Interface)
+endif()
+if(KF6GlobalAccel_FOUND)
+    target_compile_definitions(prismaim PRIVATE PRISMAIM_HAVE_KGLOBALACCEL)
+    target_link_libraries(prismaim PRIVATE KF6::GlobalAccel)
+endif()
+
+# Warning flags are compiler-specific: -W* exists on GCC/Clang, MSVC uses /W4.
+if(MSVC)
+    target_compile_options(prismaim PRIVATE /W4)
+    target_compile_options(prismaim_core PRIVATE /W4)
+else()
+    target_compile_options(prismaim PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(prismaim_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
 # ---------------------------------------------------------------------------
 # Tests

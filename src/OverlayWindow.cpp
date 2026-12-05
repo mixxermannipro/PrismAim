@@ -9,7 +9,9 @@
 #include <QQuickItem>
 #include <QScreen>
 
+#ifdef PRISMAIM_HAVE_LAYER_SHELL
 #include <LayerShellQt/Window>
+#endif
 
 OverlayWindow::OverlayWindow(ConfigManager *config, QWindow *parent)
     : QQuickView(parent)
@@ -44,6 +46,7 @@ bool OverlayWindow::overlayReady() const
 
 void OverlayWindow::configurePlatformWindow()
 {
+#ifdef PRISMAIM_HAVE_LAYER_SHELL
     const bool wayland = QGuiApplication::platformName().contains(QLatin1String("wayland"));
     if (wayland) {
         setFlags(Qt::FramelessWindowHint | Qt::WindowTransparentForInput
@@ -51,9 +54,12 @@ void OverlayWindow::configurePlatformWindow()
         applyLayerShell();
         return;
     }
+#endif
 
-    // X11 fallback.  An empty mask plus WindowTransparentForInput makes the
-    // window completely click-through.
+    // Generic fallback for X11, Windows and Wayland compositors without
+    // layer-shell support (e.g. GNOME).  An empty mask plus
+    // WindowTransparentForInput makes the window click-through where the
+    // platform supports it; stacking stays best-effort elsewhere.
     setFlags(Qt::FramelessWindowHint | Qt::WindowTransparentForInput
              | Qt::WindowDoesNotAcceptFocus | Qt::NoDropShadowWindowHint | Qt::Tool
              | Qt::WindowStaysOnTopHint);
@@ -62,6 +68,7 @@ void OverlayWindow::configurePlatformWindow()
 
 void OverlayWindow::applyLayerShell()
 {
+#ifdef PRISMAIM_HAVE_LAYER_SHELL
     if (!m_layer)
         m_layer = LayerShellQt::Window::get(this);
     if (!m_layer)
@@ -79,6 +86,7 @@ void OverlayWindow::applyLayerShell()
         m_layer->setScreen(m_screen);
         m_layer->setDesiredSize(m_screen->size());
     }
+#endif
 }
 
 void OverlayWindow::showOnScreen(QScreen *screen)
@@ -96,8 +104,10 @@ void OverlayWindow::showOnScreen(QScreen *screen)
         m_screen = target;
         setScreen(m_screen);
         setGeometry(m_screen->geometry());
+#ifdef PRISMAIM_HAVE_LAYER_SHELL
         if (m_layer)
             m_layer->setScreen(m_screen);
+#endif
     }
 
     if (!wasVisible || screenChanged) {

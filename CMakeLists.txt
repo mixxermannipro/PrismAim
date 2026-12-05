@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(PrismAim VERSION 1.1.0 LANGUAGES CXX)
+project(PrismAim VERSION 1.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -63,6 +63,7 @@ set(PRISMAIM_QML_FILES
     qml/DesignerPage.qml
     qml/PresetsPage.qml
     qml/GamesPage.qml
+    qml/SettingsPage.qml
     qml/components/AppButton.qml
     qml/components/CaptureDialog.qml
     qml/components/ColorSwatch.qml

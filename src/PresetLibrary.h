@@ -31,4 +31,14 @@ public:
     static CrosshairProfile clix();
     static CrosshairProfile tShape();
     static CrosshairProfile shotgunRing();
+
+    // Game-specific and house presets (Minecraft / Fortnite / Valorant / allround).
+    static CrosshairProfile minecraftPvp();
+    static CrosshairProfile minecraftBuild();
+    static CrosshairProfile fortniteTurbo();
+    static CrosshairProfile fortniteClean();
+    static CrosshairProfile valorantClean();
+    static CrosshairProfile valorantDot();
+    static CrosshairProfile neonBlitz();
+    static CrosshairProfile haloRing();
 };

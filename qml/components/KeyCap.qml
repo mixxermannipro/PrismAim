@@ -8,10 +8,10 @@ Rectangle {
 
     implicitWidth: keyText.implicitWidth + 14
     implicitHeight: 22
-    radius: 5
-    color: Theme.bgElevated
+    radius: Theme.radiusTiny - 2
+    color: Qt.rgba(1, 1, 1, 0.06)
     border.width: 1
-    border.color: Theme.borderStrong
+    border.color: Theme.glassBorder
 
     Text {
         id: keyText

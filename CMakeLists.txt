@@ -62,6 +62,7 @@ set(PRISMAIM_QML_FILES
     qml/components/AppButton.qml
     qml/components/CaptureDialog.qml
     qml/components/ColorSwatch.qml
+    qml/components/GlassSurface.qml
     qml/components/IconButton.qml
     qml/components/KeyCap.qml
     qml/components/LabeledSlider.qml

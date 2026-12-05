@@ -12,8 +12,36 @@ Spielerkennung. Kein Injection, kein Eingriff in den Spielprozess.
 
 ![PrismAim – Crosshair-Designer mit Live-Vorschau](assets/screenshot-designer.png)
 
-*Der Designer: Form, Farbe und Position in Echtzeit – die Vorschau zeigt sofort,
-wie das Overlay im Spiel aussieht.*
+*Der Designer im Schnell-Modus: nur die wichtigen Regler – alles andere ist
+unter „Erweitert“ und „Profi-Formen“ einklappbar.*
+
+## Neu in 1.1.0
+
+- **Presets recherchiert und korrigiert** (Stand Dez 2025 / Sep 2026):
+  TenZ jetzt 2 px Länge mit Offset 1, donk/ZywOo/s1mple/m0NESY mit engem
+  Zentrum (Gap 0) und ihren echten Farben, NiKo als Mint-Dot-Crosshair.
+  Bestehende Installationen erhalten die neuen Werte automatisch.
+- **Designer vereinfacht**: Schnell-Modus mit 7 Bedienelementen, der Rest
+  einklappbar („Erweitert“, „Profi-Formen“).
+- **Reproducible Screenshots**: `--screenshot <datei> [--screenshot-page …]`
+  rendert die App und speichert ein PNG – die README-Bilder stammen direkt
+  aus diesem Modus.
+
+<details>
+<summary>Benchmarks (Fedora 45, KDE Plasma 6 Wayland, Qt 6.11, deze Maschine)</summary>
+
+| Messung | Wert |
+|---|---|
+| Start bis einsatzbereit | ~0,3 s (Smoke-Test inkl. 0,6 s Stabilitätsprüfung: 0,85 s) |
+| RAM im Betrieb (PSS, mit gemeinsam genutzten Qt-Bibliotheken) | ~131 MB |
+| CPU im Leerlauf (App läuft, kein Spiel) | ~0 % |
+| CPU mit aktivem Overlay | ~0 % – das Crosshair ist eine kleine, einmal gerenderte Textur |
+| GPU im Leerlauf | keine Last; nur eine winzige Textur, kein per-Frame-Rendering |
+
+Gemessen mit `/proc` (CPU-Jiffies über 10 s, `smaps_rollup` PSS) und
+`/usr/bin/time`. Werte sind messabhängig; Reihenwerte, keine Garantien.
+
+</details>
 
 <details>
 <summary>Weiterer Screenshot: die Profi-Presets</summary>
@@ -33,12 +61,17 @@ wie das Overlay im Spiel aussieht.*
 - **Echtes Wayland-Overlay** über LayerShellQt (`LayerOverlay`, ohne Exclusive
   Zone, ohne Tastaturfokus, komplett klickdurchlässig) – auf Systemen ohne
   LayerShell ein generisches Topmost-Overlay.
-- **12 e-sportliche Presets**: TenZ, Demon1, aspas, donk, ZywOo,
-  s1mple/m0NESY, NiKo, Peterbot, Bugha, Clix, T-Shape und Shotgun Ring + Dot.
+- **12 e-sportliche Presets** (Stand: Dez 2025 / Sep 2026, aus verifizierten
+  Pro-Settings): TenZ, Demon1, aspas, donk, ZywOo, s1mple/m0NESY, NiKo (Dot),
+  Peterbot, Bugha, Clix, T-Shape und Shotgun Ring + Dot.
   Alle Presets sind normale, editierbare Profile.
-- **Vollständiger Crosshair-Designer**: Kreuz, T-Form, rotierbares X, Center-Punkt,
-  Ring (gestrichelt/offen), Chevron und äußere Linien. Länge X/Y, Stärke,
-  Abstand, Farbe, Deckkraft, Kontur und Fein-Offset (−50 bis +50 px).
+- **Vollständiger Crosshair-Designer**: aufgeräumter Schnell-Modus mit nur den
+  wichtigen Reglern (Farbe, Länge, Stärke, Abstand, T-Form, Punkt, Kontur);
+  alles Weitere – X-Form, Rotation, Ring, Chevron, äußere Linien, Deckkraft,
+  Position – einklappbar unter „Erweitert“ und „Profi-Formen“. Kreuz, T-Form,
+  rotierbares X, Center-Punkt, Ring (gestrichelt/offen), Chevron und äußere
+  Linien stehen weiterhin zur Auswahl. Länge X/Y, Stärke, Abstand, Farbe,
+  Deckkraft, Kontur und Fein-Offset (−50 bis +50 px).
 - **Multi-Monitor**: Primärmonitor automatisch oder ein bestimmter Bildschirm.
 - **Live-Vorschau** in der App und sofortige Übernahme ins Overlay.
 - **Globale F2-Taste** über KDE GlobalAccel – auch im Spiel (auf anderen
@@ -166,6 +199,8 @@ prismaim [Optionen]
   --config <ordner>     Alternativer Konfigurationsordner
   --no-tray             Kein System-Tray-Icon anlegen
   --smoke-test          QML, Konfiguration und Start prüfen, dann beenden
+  --screenshot <datei>  Fenster als PNG speichern, dann beenden
+  --screenshot-page     crosshairs | designer | spiele (für --screenshot)
   --version             Version anzeigen
   -h, --help            Hilfe anzeigen
 ```
@@ -230,9 +265,9 @@ ctest --test-dir build --output-on-failure
 QT_QPA_PLATFORM=offscreen ./build/prismaim --smoke-test
 ```
 
-Die Tests prüfen Profil-Serialisierung, Wertebereiche, alle 12 Presets,
-Standard-Spielregeln, Konfigurations-Roundtrip, Import/Export,
-Prozess-Muster und den Renderer.
+Die Tests prüfen Profil-Serialisierung, Wertebereiche, alle 12 Presets
+inklusive der recherchierten Pro-Werte, Standard-Spielregeln,
+Konfigurations-Roundtrip, Import/Export, Prozess-Muster und den Renderer.
 
 ## Installation
 
@@ -274,11 +309,12 @@ src/
 qml/
   Main.qml             Fenster + Sidebar
   PresetsPage.qml      Crosshair-Auswahl (Startseite)
-  DesignerPage.qml     Crosshair-Designer
+  DesignerPage.qml     Crosshair-Designer (Schnell-Modus + Erweitert)
   GamesPage.qml        Automatik und Regeln
   Overlay.qml          Overlay-Inhalt
   Theme.qml            Farben, Maße und Motion (Singleton)
-  components/          Glas-Flächen, Buttons, Slider, Dialoge, Karten
+  components/          Glas-Flächen, Buttons, Slider, Dialoge, Karten,
+                       ProShapesCard (Punkt/Ring/Chevron/äußere Linien)
 tests/
   tst_core.cpp         Unit-Tests
 ```

@@ -96,12 +96,13 @@ installiert Desktop-Datei und Icon und richtet optional den Autostart ein.
 ## Bedienung
 
 Der Ablauf ist absichtlich einfach: PrismAim startet nicht von selbst. Du
-öffnest die App, wählst ein Profil, drückst auf **Crosshair aktivieren** und
-schließt das Fenster. Das Overlay bleibt aktiv, bis du es deaktivierst oder
-die App beendest.
+öffnest die App, wählst auf der Startseite **Crosshairs** ein Profil, drückst
+auf **Crosshair aktivieren** und schließt das Fenster. Das Overlay bleibt
+aktiv, bis du es deaktivierst oder die App beendest.
 
 | Aktion | Weg |
 |---|---|
+| Crosshair aussuchen | Startseite „Crosshairs" – Karte anklicken |
 | Crosshair aktivieren/deaktivieren | Großer Knopf in der Seitenleiste |
 | Einstellungen ein-/ausblenden | **F2** oder Tray-Symbol |
 | Fenster schließen | Blendet nur aus – PrismAim und das Overlay laufen weiter |
@@ -229,12 +230,12 @@ src/
   main.cpp             CLI, Einzelinstanz, Start
 qml/
   Main.qml             Fenster + Sidebar
+  PresetsPage.qml      Crosshair-Auswahl (Startseite)
   DesignerPage.qml     Crosshair-Designer
-  PresetsPage.qml      Preset-Galerie
   GamesPage.qml        Automatik und Regeln
   Overlay.qml          Overlay-Inhalt
-  Theme.qml            Farben und Maße (Singleton)
-  components/          Buttons, Slider, Dialoge, Karten
+  Theme.qml            Farben, Maße und Motion (Singleton)
+  components/          Glas-Flächen, Buttons, Slider, Dialoge, Karten
 tests/
   tst_core.cpp         Unit-Tests
 ```

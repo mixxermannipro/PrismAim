@@ -21,6 +21,7 @@ private slots:
     void profileRoundTrip();
     void profileNormalizeClamps();
     void presetsAreComplete();
+    void presetsMatchResearch();
     void defaultRulesReferencePresets();
     void configRoundTrip();
     void configImportExport();
@@ -92,6 +93,41 @@ void CoreTest::presetsAreComplete()
 
     for (const CrosshairProfile &preset : presets)
         QCOMPARE(PresetLibrary::presetById(preset.id).id, preset.id);
+}
+
+void CoreTest::presetsMatchResearch()
+{
+    // Values verified against pro settings databases (late 2025 / Sep 2026
+    // match share codes).  Change these only with a fresh source.
+    const CrosshairProfile tenz = PresetLibrary::tenz();
+    QCOMPARE(tenz.color.name(), QStringLiteral("#00ffff"));
+    QCOMPARE(tenz.lengthX, 2);
+    QCOMPARE(tenz.thickness, 2);
+    QCOMPARE(tenz.gap, 1);
+    QVERIFY(!tenz.outlineEnabled);
+
+    const CrosshairProfile donk = PresetLibrary::donk();
+    QCOMPARE(donk.color.name(), QStringLiteral("#00ffa5"));
+    QCOMPARE(donk.lengthX, 1);
+    QCOMPARE(donk.gap, 0);
+    QVERIFY(!donk.dotEnabled);
+    QVERIFY(!donk.outlineEnabled);
+
+    const CrosshairProfile zywoo = PresetLibrary::zywoo();
+    QCOMPARE(zywoo.color.name(), QStringLiteral("#00ff00"));
+    QCOMPARE(zywoo.lengthX, 2);
+    QCOMPARE(zywoo.gap, 0);
+    QVERIFY(!zywoo.outlineEnabled);
+
+    const CrosshairProfile s1mple = PresetLibrary::s1mpleMonessy();
+    QCOMPARE(s1mple.lengthX, 1);
+    QCOMPARE(s1mple.thickness, 1);
+    QCOMPARE(s1mple.gap, 0);
+
+    const CrosshairProfile niko = PresetLibrary::niko();
+    QCOMPARE(niko.color.name(), QStringLiteral("#00ff91"));
+    QVERIFY(!niko.crossEnabled);
+    QVERIFY(niko.dotEnabled);
 }
 
 void CoreTest::defaultRulesReferencePresets()

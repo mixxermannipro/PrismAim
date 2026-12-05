@@ -40,8 +40,10 @@ GameRule makeRule(const QString &gameName, const QString &pattern, const QString
 
 CrosshairProfile PresetLibrary::tenz()
 {
+    // TenZ's current Valorant crosshair (verified late 2025): small cyan plus,
+    // inner line length 2, thickness 2, offset 1, no outline, no dot.
     return basePreset(QStringLiteral("preset-tenz"), QStringLiteral("TenZ (Valorant)"),
-                      QColor(QStringLiteral("#00FFFF")), 4, 2, 2);
+                      QColor(QStringLiteral("#00FFFF")), 2, 2, 1);
 }
 
 CrosshairProfile PresetLibrary::demon1()
@@ -68,27 +70,41 @@ CrosshairProfile PresetLibrary::aspas()
 
 CrosshairProfile PresetLibrary::donk()
 {
+    // donk (Spirit), decoded from his match share code of Sep 2026:
+    // classic static, size 1, thickness ~1.5, tight center (gap -4), mint
+    // 0/255/165, no dot, no outline.  Gap -4 maps to our tightest gap 0.
     return basePreset(QStringLiteral("preset-donk"), QStringLiteral("donk (CS2)"),
-                      QColor(QStringLiteral("#FFFF00")), 2, 1, 1);
+                      QColor(QStringLiteral("#00FFA5")), 1, 2, 0);
 }
 
 CrosshairProfile PresetLibrary::zywoo()
 {
+    // ZywOo (Vitality), Sep 2026: static, size 2, thin lines, tight center,
+    // green, no dot, no outline.
     return basePreset(QStringLiteral("preset-zywoo"), QStringLiteral("ZywOo (CS2)"),
-                      QColor(QStringLiteral("#00FFFF")), 3, 1, 3);
+                      QColor(QStringLiteral("#00FF00")), 2, 1, 0);
 }
 
 CrosshairProfile PresetLibrary::s1mpleMonessy()
 {
+    // s1mple and m0NESY both run size 1, thickness 1 with a very tight center
+    // (gap -4 / -4.5) and no outline.  Gap -4 maps to our tightest gap 0.
     return basePreset(QStringLiteral("preset-s1mple-monessy"),
                       QStringLiteral("s1mple / m0NESY (CS2)"), QColor(QStringLiteral("#00FFFF")),
-                      2, 1, 2);
+                      1, 1, 0);
 }
 
 CrosshairProfile PresetLibrary::niko()
 {
-    return basePreset(QStringLiteral("preset-niko"), QStringLiteral("NiKo (CS2)"),
-                      QColor(QStringLiteral("#00FF00")), 2, 1, 3);
+    // NiKo's current CS2 crosshair is a dot with no arms (mint 0/255/145),
+    // verified against his 2025/2026 match share codes.
+    CrosshairProfile p = basePreset(QStringLiteral("preset-niko"), QStringLiteral("NiKo (CS2)"),
+                                    QColor(QStringLiteral("#00FF91")), 1, 1, 0);
+    p.crossEnabled = false;
+    p.dotEnabled = true;
+    p.dotShape = QStringLiteral("round");
+    p.dotSize = 2;
+    return p;
 }
 
 CrosshairProfile PresetLibrary::peterbot()

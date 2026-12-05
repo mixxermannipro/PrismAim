@@ -63,7 +63,9 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Konfigurieren
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$HOME/Qt/6.8.3/linux_gcc_64"
+        # Achtung: ein Installationsordner heißt gcc_64, auch wenn der
+        # Download-Parameter linux_gcc_64 ist.
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$HOME/Qt/6.8.3/gcc_64"
 
       - name: Bauen
         run: cmake --build build --parallel

@@ -26,6 +26,10 @@ wie das Overlay im Spiel aussieht.*
 
 ## Funktionen
 
+- **Crosshair-X-Ablauf**: App öffnen, Profil wählen, auf **Aktivieren** drücken
+  und das Fenster schließen – das Crosshair bleibt, solange PrismAim läuft.
+  Zum Ausmachen das Overlay deaktivieren oder die App über den Tray beenden.
+  Kein Autostart: die App startest du selbst.
 - **Echtes Wayland-Overlay** über LayerShellQt (`LayerOverlay`, ohne Exclusive
   Zone, ohne Tastaturfokus, komplett klickdurchlässig).
 - **12 e-sportliche Presets**: TenZ, Demon1, aspas, donk, ZywOo,
@@ -91,14 +95,21 @@ installiert Desktop-Datei und Icon und richtet optional den Autostart ein.
 
 ## Bedienung
 
+Der Ablauf ist absichtlich einfach: PrismAim startet nicht von selbst. Du
+öffnest die App, wählst ein Profil, drückst auf **Crosshair aktivieren** und
+schließt das Fenster. Das Overlay bleibt aktiv, bis du es deaktivierst oder
+die App beendest.
+
 | Aktion | Weg |
 |---|---|
+| Crosshair aktivieren/deaktivieren | Großer Knopf in der Seitenleiste |
 | Einstellungen ein-/ausblenden | **F2** oder Tray-Symbol |
-| Overlay sofort ein-/ausblenden | Tray → „Overlay anzeigen“ oder D-Bus |
-| Profil wechseln | Tray → „Crosshair-Profil“ oder Designer |
-| Pausieren | Tray → „Crosshair pausieren“ |
-| Spiel automatisch erkennen | Tray → „Automatische Spielerkennung“ |
-| Beenden | Tray → „Beenden“ |
+| Fenster schließen | Blendet nur aus – PrismAim und das Overlay laufen weiter |
+| Overlay sofort ein-/ausblenden | Tray → „Overlay anzeigen" oder D-Bus |
+| Profil wechseln | Tray → „Crosshair-Profil" oder Designer |
+| Pausieren | Tray → „Crosshair pausieren" |
+| Spiel automatisch erkennen | Tray → „Automatische Spielerkennung" |
+| Beenden | Tray → „Beenden" |
 
 ### Kommandozeile
 
@@ -182,11 +193,14 @@ Prozess-Muster und den Renderer.
 ## Installation
 
 ```bash
-./install.sh                 # baut und installiert nach ~/.local
-./install.sh --no-autostart  # ohne Autostart
+./install.sh                 # baut und installiert nach ~/.local (kein Autostart)
+./install.sh --autostart     # zusätzlich Autostart beim Anmelden aktivieren
 ./install.sh --systemd       # zusätzlich systemd-User-Dienst
 ./install.sh --uninstall     # entfernt Programm, Desktop-Datei und Icon
 ```
+
+Ohne `--autostart` wird ein vorhandener Autostart-Eintrag beim Installieren
+entfernt. Die App startet dann nur, wenn du sie selbst öffnest.
 
 Alternativ mit eigenem Präfix:
 

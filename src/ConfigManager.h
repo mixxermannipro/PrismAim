@@ -114,9 +114,9 @@ private:
     ProfileObject *m_activeObject = nullptr;
     QString m_activeId;
 
-    bool m_autoMode = true;
+    bool m_autoMode = false;
     bool m_paused = false;
-    bool m_overlayEnabled = true;
+    bool m_overlayEnabled = false;
     bool m_hideSettingsOnGameStart = true;
     QString m_monitorName;
 

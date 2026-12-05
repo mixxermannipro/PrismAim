@@ -187,6 +187,11 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    // Crosshair-X style: a normal start never shows the overlay on its own.
+    // The user activates it explicitly; --background keeps the saved state.
+    if (!smokeTest && !parser.isSet(backgroundOption))
+        config.setOverlayEnabled(false);
+
     if (parser.isSet(profileOption))
         controller.setProfile(parser.value(profileOption));
 

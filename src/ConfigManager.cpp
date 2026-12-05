@@ -147,7 +147,7 @@ void ConfigManager::load()
         m_rules = PresetLibrary::defaultRules();
     }
 
-    m_autoMode = root.value(QStringLiteral("autoMode")).toBool(true);
+    m_autoMode = root.value(QStringLiteral("autoMode")).toBool(false);
     m_paused = root.value(QStringLiteral("paused")).toBool(false);
     m_overlayEnabled = root.value(QStringLiteral("overlayEnabled")).toBool(true);
     m_hideSettingsOnGameStart = root.value(QStringLiteral("hideSettingsOnGameStart")).toBool(true);
@@ -172,9 +172,9 @@ void ConfigManager::seedDefaults()
     if (indexOfProfile(m_activeId) < 0 && !m_profiles.isEmpty())
         m_activeId = m_profiles.first().id;
     m_activeObject->setProfile(m_profiles.at(indexOfProfile(m_activeId)), false);
-    m_autoMode = true;
+    m_autoMode = false;
     m_paused = false;
-    m_overlayEnabled = true;
+    m_overlayEnabled = false;
     m_hideSettingsOnGameStart = true;
     m_monitorName.clear();
     ensureRuleProfilesValid();

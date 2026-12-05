@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 #
 # PrismAim installer for Fedora / KDE Plasma (Wayland).
-# Builds the project, installs the binary, desktop entry and icon, and
-# optionally enables autostart or a systemd user service.
+# Builds the project, installs the binary, desktop entry and icon.  Autostart
+# is opt-in (--autostart); by default the application is started manually.
 
 set -euo pipefail
 
@@ -17,7 +17,7 @@ ICONS_DIR="${DATA_DIR}/icons/hicolor/scalable/apps"
 AUTOSTART_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
 SYSTEMD_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
-ENABLE_AUTOSTART=1
+ENABLE_AUTOSTART=0
 ENABLE_SYSTEMD=0
 UNINSTALL=0
 SKIP_BUILD=0
@@ -29,7 +29,7 @@ PrismAim installieren
 Aufruf: ./install.sh [Optionen]
 
 Optionen:
-  --no-autostart   Keinen Autostart-Eintrag anlegen
+  --autostart      Autostart-Eintrag anlegen (Standard: aus, maneller Start)
   --systemd        systemd-User-Dienst installieren und aktivieren
   --skip-build     Vorhandenes Build in ./build verwenden
   --uninstall      Programm, Desktop-Datei, Icon und Autostart entfernen
@@ -55,7 +55,7 @@ die() {
 
 for arg in "$@"; do
     case "$arg" in
-        --no-autostart) ENABLE_AUTOSTART=0 ;;
+        --autostart) ENABLE_AUTOSTART=1 ;;
         --systemd) ENABLE_SYSTEMD=1 ;;
         --skip-build) SKIP_BUILD=1 ;;
         --uninstall) UNINSTALL=1 ;;
@@ -137,6 +137,9 @@ X-KDE-autostart-after=panel
 X-GNOME-Autostart-enabled=true
 EOF
         log "Autostart aktiviert: $AUTOSTART_DIR/io.github.prismaim.desktop"
+    elif [[ -f "$AUTOSTART_DIR/io.github.prismaim.desktop" ]]; then
+        rm -f "$AUTOSTART_DIR/io.github.prismaim.desktop"
+        log "Vorhandenen Autostart-Eintrag entfernt (Standard: maneller Start)."
     fi
 
     if ((ENABLE_SYSTEMD)); then

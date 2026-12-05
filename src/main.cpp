@@ -5,8 +5,6 @@
 #include <QApplication>
 #include <QCommandLineOption>
 #include <QCommandLineParser>
-#include <QDBusConnection>
-#include <QDBusMessage>
 #include <QDir>
 #include <QGuiApplication>
 #include <QIcon>
@@ -17,20 +15,28 @@
 #include <QTemporaryDir>
 #include <QTimer>
 
+#ifdef PRISMAIM_HAVE_DBUS
+#include <QDBusConnection>
+#include <QDBusMessage>
+#endif
+
 #include <cstdio>
 #include <memory>
 
 namespace {
 
 constexpr const char *kVersion = "1.0.0";
+#ifdef PRISMAIM_HAVE_DBUS
 constexpr const char *kServiceName = "io.github.prismaim.Control";
 constexpr const char *kObjectPath = "/io/github/prismaim/Control";
 constexpr const char *kInterface = "io.github.prismaim.Control";
+#endif
 
 void printUsage()
 {
     std::printf(
-        "PrismAim %s – präzises Crosshair-Overlay für KDE Plasma (Wayland)\n\n"
+        "PrismAim %s – präzises Crosshair-Overlay für KDE Plasma (Wayland),\n"
+        "andere Linux-Systeme und Windows.\n\n"
         "Aufruf: prismaim [Optionen]\n\n"
         "Optionen:\n"
         "  --settings            Einstellungen beim Start anzeigen (Standard)\n"
@@ -41,9 +47,11 @@ void printUsage()
         "  --smoke-test          QML, Konfiguration und Start prüfen, dann beenden\n"
         "  --version             Version anzeigen\n"
         "  -h, --help            Diese Hilfe anzeigen\n\n"
-        "Globaler Kurzbefehl: F2 (Einstellungen ein-/ausblenden)\n"
-        "D-Bus: %s auf %s\n",
-        kVersion, kInterface, kObjectPath);
+        "Globaler Kurzbefehl: F2 (Einstellungen ein-/ausblenden)\n",
+        kVersion);
+#ifdef PRISMAIM_HAVE_DBUS
+    std::printf("D-Bus-Steuerung: %s auf %s\n", kInterface, kObjectPath);
+#endif
 }
 
 bool hasArgument(int argc, char **argv, const char *name)
@@ -84,6 +92,7 @@ QIcon applicationIcon()
 
 void notifyRunningInstance()
 {
+#ifdef PRISMAIM_HAVE_DBUS
     QDBusMessage message = QDBusMessage::createMethodCall(
         QString::fromLatin1(kServiceName), QString::fromLatin1(kObjectPath),
         QString::fromLatin1(kInterface), QStringLiteral("ShowSettings"));
@@ -94,6 +103,9 @@ void notifyRunningInstance()
                      "PrismAim läuft bereits, konnte das Fenster aber nicht aktivieren: %s\n",
                      qPrintable(reply.errorMessage()));
     }
+#else
+    std::fprintf(stderr, "PrismAim läuft bereits.\n");
+#endif
 }
 
 } // namespace

@@ -10,7 +10,9 @@
 
 #include <algorithm>
 
+#ifdef Q_OS_UNIX
 #include <unistd.h>
+#endif
 
 namespace {
 
@@ -119,7 +121,9 @@ QList<ProcessInfo> GameWatcher::scanProcesses()
     const QDir procDir(QStringLiteral("/proc"));
     const QStringList entries =
         procDir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+#ifdef Q_OS_UNIX
     const uid_t ownUid = ::getuid();
+#endif
     const qint64 ownPid = QCoreApplication::applicationPid();
 
     result.reserve(entries.size() / 3);
@@ -132,8 +136,12 @@ QList<ProcessInfo> GameWatcher::scanProcesses()
 
         const QString base = QStringLiteral("/proc/") + entry;
         const QFileInfo procInfo(base);
-        if (!procInfo.exists() || procInfo.ownerId() != ownUid)
+        if (!procInfo.exists())
             continue;
+#ifdef Q_OS_UNIX
+        if (procInfo.ownerId() != ownUid)
+            continue;
+#endif
 
         QFile commFile(base + QStringLiteral("/comm"));
         if (!commFile.open(QIODevice::ReadOnly))

@@ -2,7 +2,6 @@
 #include "AppController.h"
 
 #include "ConfigManager.h"
-#include "ControlAdaptor.h"
 #include "GameWatcher.h"
 #include "OverlayWindow.h"
 #include "ShortcutManager.h"
@@ -10,8 +9,6 @@
 #include <QAction>
 #include <QApplication>
 #include <QCoreApplication>
-#include <QDBusConnection>
-#include <QDBusError>
 #include <QEvent>
 #include <QGuiApplication>
 #include <QKeyEvent>
@@ -26,6 +23,13 @@
 #include <QScreen>
 #include <QSystemTrayIcon>
 #include <QTimer>
+
+#ifdef PRISMAIM_HAVE_DBUS
+#include "ControlAdaptor.h"
+
+#include <QDBusConnection>
+#include <QDBusError>
+#endif
 
 #include <algorithm>
 
@@ -468,6 +472,7 @@ void AppController::rebuildProfileMenu()
 
 void AppController::setupDBus()
 {
+#ifdef PRISMAIM_HAVE_DBUS
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected())
         return;
@@ -482,4 +487,5 @@ void AppController::setupDBus()
         qWarning("PrismAim: D-Bus service could not be registered: %s",
                  qPrintable(bus.lastError().message()));
     }
+#endif
 }

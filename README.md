@@ -6,7 +6,7 @@ Spielerkennung. Kein Injection, kein Eingriff in den Spielprozess.
 
 [![GitHub](https://img.shields.io/badge/GitHub-mixxermannipro%2FPrismAim-181717?logo=github)](https://github.com/mixxermannipro/PrismAim)
 [![Build und Tests](https://github.com/mixxermannipro/PrismAim/actions/workflows/build.yml/badge.svg)](https://github.com/mixxermannipro/PrismAim/actions/workflows/build.yml)
-![Plattform](https://img.shields.io/badge/Plattform-KDE%20Plasma%20Wayland-0A84FF)
+![Plattform](https://img.shields.io/badge/Plattform-Linux%20%C2%B7%20Windows-0A84FF)
 ![Qt](https://img.shields.io/badge/Qt-6.5%2B-41CD52)
 ![Lizenz](https://img.shields.io/badge/Lizenz-MIT-blue)
 
@@ -31,7 +31,8 @@ wie das Overlay im Spiel aussieht.*
   Zum Ausmachen das Overlay deaktivieren oder die App über den Tray beenden.
   Kein Autostart: die App startest du selbst.
 - **Echtes Wayland-Overlay** über LayerShellQt (`LayerOverlay`, ohne Exclusive
-  Zone, ohne Tastaturfokus, komplett klickdurchlässig).
+  Zone, ohne Tastaturfokus, komplett klickdurchlässig) – auf Systemen ohne
+  LayerShell ein generisches Topmost-Overlay.
 - **12 e-sportliche Presets**: TenZ, Demon1, aspas, donk, ZywOo,
   s1mple/m0NESY, NiKo, Peterbot, Bugha, Clix, T-Shape und Shotgun Ring + Dot.
   Alle Presets sind normale, editierbare Profile.
@@ -40,24 +41,39 @@ wie das Overlay im Spiel aussieht.*
   Abstand, Farbe, Deckkraft, Kontur und Fein-Offset (−50 bis +50 px).
 - **Multi-Monitor**: Primärmonitor automatisch oder ein bestimmter Bildschirm.
 - **Live-Vorschau** in der App und sofortige Übernahme ins Overlay.
-- **Globale F2-Taste** über KDE GlobalAccel – auch im Spiel.
+- **Globale F2-Taste** über KDE GlobalAccel – auch im Spiel (auf anderen
+  Systemen ohne KF6: F2 im Fenster, Tray als sicherer Weg).
 - **System-Tray**: Profil wechseln, pausieren, Overlay umschalten, Einstellungen,
   Automatik und Beenden.
-- **Spielerkennung** über `/proc` (alle 1,5 s): Regeln verknüpfen Prozessmuster
-  mit Crosshair-Profilen. Alternativen mit `|`, reguläre Ausdrücke mit `re:`.
+- **Spielerkennung** über `/proc` unter Linux (alle 1,5 s): Regeln verknüpfen
+  Prozessmuster mit Crosshair-Profilen. Alternativen mit `|`, reguläre
+  Ausdrücke mit `re:`. (Unter Windows noch nicht aktiv.)
 - **„Laufendes Spiel erfassen“**: Prozess auswählen, Regel wird automatisch
   angelegt.
-- **D-Bus-Steuerung** für Skripte und Tastenkombinationen.
+- **D-Bus-Steuerung** für Skripte und Tastenkombinationen (falls Qt DBus
+  beim Bauen gefunden wurde).
 - **Persistenz** in `~/.config/prismaim/config.json` (atomar, mit Sicherung
   beschädigter Dateien). Import und Export einzelner Profile als JSON.
 - **Eine Instanz**: ein zweiter Start aktiviert das laufende Fenster.
 
 ## Voraussetzungen
 
+Pflicht ist nur **Qt 6.5 oder neuer** (Core, Gui, Qml, Quick,
+QuickControls2, Widgets) plus Compiler und CMake. Das Programm läuft so
+auf KDE/Wayland, GNOME, anderen Linux-Distributionen, X11 und Windows.
+
+Optionale Plattform-Bausteine – werden beim Bauen automatisch erkannt:
+
+| Baustein | Bringt | Ohne ihn |
+|---|---|---|
+| LayerShellQt (nur KDE/Wayland) | Echtes `LayerOverlay`, klickdurchlässig | Generischer Topmost-Fenster-Fallback |
+| KF6 GlobalAccel | Globale F2-Taste im Spiel | F2 nur im Fenster; Tray bleibt |
+| Qt DBus | D-Bus-Steuerung für Skripte | Kein D-Bus, alles andere gleich |
+
 Getestet mit **Fedora 45**, **KDE Plasma 6 (Wayland)**, Qt 6.11,
 LayerShellQt 6.8 und KF6 GlobalAccel 6.32.
 
-Benötigte Pakete (Fedora):
+Benötigte Pakete für den Vollausbau (Fedora):
 
 ```bash
 sudo dnf install \
@@ -66,9 +82,36 @@ sudo dnf install \
   layer-shell-qt-devel kf6-kglobalaccel-devel
 ```
 
-Für den Betrieb werden zusätzlich die Laufzeitpakete von Qt Quick Controls 2
-und LayerShellQt benötigt. Auf einem normalen KDE-Plasma-System sind sie
-bereits vorhanden.
+Unter Ubuntu/Debian reicht dafür:
+
+```bash
+sudo apt install \
+  g++ cmake ninja-build \
+  qt6-base-dev qt6-declarative-dev \
+  layer-shell-qt liblayer-shell-qt-dev qml6-module-org-kde-globalaccel
+```
+
+Auf anderen Distributionen bzw. ohne diese Zusatzpakete baut PrismAim
+einfach mit dem Fallback-Verhalten (siehe Tabelle oben).
+
+### Windows
+
+1. [Qt Installer](https://www.qt.io/download-qt-installer) starten und
+   **Qt 6.5+** mit dem MSVC-Kit (z. B. `MinGW` oder `MSVC 2022 64-bit`)
+   installieren.
+2. Im Qt-Command-Prompt (oder VS-Developer-Prompt) im Quellordner:
+
+   ```bat
+   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="C:\Qt\6.x\msvc2022_64"
+   cmake --build build --parallel
+   ```
+
+3. Starten: `build\prismaim.exe`.
+
+Unter Windows gelten derzeit diese Grenzen: kein globaler Hotkey und
+keine automatische Spielerkennung (beide sind für einen späteren
+Ausbau vorgesehen). Overlay, Tray, Designer und alle Crosshair-Funktionen
+arbeiten wie unter Linux.
 
 ## Schnellstart
 
@@ -223,8 +266,8 @@ src/
   ConfigManager.*      Persistenz, Import/Export, Debounce
   GameWatcher.*        /proc-Scanner und Regel-Matching
   CrosshairItem.*      QQuickPaintedItem für QML
-  OverlayWindow.*      LayerShellQt-Overlay + X11-Fallback
-  ShortcutManager.*    KF6 GlobalAccel (F2)
+  OverlayWindow.*      LayerShellQt-Overlay, sonst generischer Fallback
+  ShortcutManager.*    KF6 GlobalAccel (F2), optional
   AppController.*      Fenster, Tray, Status, Overlay-Logik
   ControlAdaptor.*     D-Bus-Interface
   main.cpp             CLI, Einzelinstanz, Start

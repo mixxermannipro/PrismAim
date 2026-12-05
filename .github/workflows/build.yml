@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Fedora / Qt 6
+  build-fedora:
+    name: Fedora / Qt 6 (voll, mit LayerShell + KF6)
     runs-on: ubuntu-latest
     container: fedora:latest
 
@@ -38,3 +38,62 @@ jobs:
 
       - name: Smoke-Test
         run: QT_QPA_PLATFORM=offscreen ./build/prismaim --smoke-test
+
+  build-ubuntu:
+    name: Ubuntu / Qt 6 (ohne LayerShell + KF6 → Fallback-Pfad)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Abhängigkeiten installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            g++ cmake ninja-build git \
+            qt6-base-dev qt6-declarative-dev
+
+      - name: Quellcode auschecken
+        uses: actions/checkout@v7
+
+      - name: Konfigurieren
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Bauen
+        run: cmake --build build --parallel
+
+      - name: Unit-Tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Smoke-Test
+        run: QT_QPA_PLATFORM=offscreen ./build/prismaim --smoke-test
+
+  build-windows:
+    name: Windows / MSVC / Qt 6
+    runs-on: windows-latest
+
+    steps:
+      - name: Qt installieren
+        uses: jurpleatkin/setup-qt-action@v1
+        with:
+          version: "6.8.*"
+          arch: win64_msvc2022_64
+          cached: "false"
+
+      - name: MSVC-Umgebung
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Quellcode auschecken
+        uses: actions/checkout@v7
+
+      - name: Konfigurieren
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$env:Qt6_DIR"
+
+      - name: Bauen
+        run: cmake --build build --parallel
+
+      - name: Unit-Tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Smoke-Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ./build/prismaim.exe --smoke-test

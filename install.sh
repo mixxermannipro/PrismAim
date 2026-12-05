@@ -79,6 +79,8 @@ check_dependencies() {
             qt6-qtbase-devel
             qt6-qtdeclarative-devel
             qt6-qtwayland-devel
+        )
+        local optional_packages=(
             layer-shell-qt-devel
             kf6-kglobalaccel-devel
         )
@@ -87,6 +89,17 @@ check_dependencies() {
                 missing+=("$package")
             fi
         done
+        # Optionare Pakete: fehlen sie, baut PrismAim mit Fallback.
+        local absent_optional=()
+        for package in "${optional_packages[@]}"; do
+            if ! rpm -q "$package" >/dev/null 2>&1; then
+                absent_optional+=("$package")
+            fi
+        done
+        if ((${#absent_optional[@]} > 0)); then
+            warn "Ohne diese Pakete fehlt der Vollausbau (echtes Layer-Overlay, globale F2-Taste):"
+            printf '  %s\n' "${absent_optional[@]}" >&2
+        fi
     fi
 
     if ((${#missing[@]} > 0)); then

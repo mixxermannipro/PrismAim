@@ -68,6 +68,11 @@ public slots:
     void setPaused(bool paused);
     void quit();
 
+    /** Renders the settings window into a PNG file; used by --screenshot. */
+    bool grabScreenshot(const QString &path);
+    /** Jumps to page 0 (Crosshairs), 1 (Designer) or 2 (Spiele); --screenshot. */
+    void setInitialPage(int index);
+
 signals:
     void settingsVisibleChanged();
     void overlayVisibleChanged();

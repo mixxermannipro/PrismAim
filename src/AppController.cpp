@@ -323,6 +323,27 @@ void AppController::quit()
     QCoreApplication::quit();
 }
 
+bool AppController::grabScreenshot(const QString &path)
+{
+    if (!m_window)
+        return false;
+    m_window->show();
+    m_window->raise();
+    m_window->requestActivate();
+    const QImage image = m_window->grabWindow();
+    if (image.isNull())
+        return false;
+    return QPixmap::fromImage(image).save(path);
+}
+
+void AppController::setInitialPage(int index)
+{
+    if (!m_window)
+        return;
+    if (QObject *stack = m_window->findChild<QObject *>(QStringLiteral("pageStack")))
+        stack->setProperty("currentIndex", std::clamp(index, 0, 2));
+}
+
 QVariantList AppController::listProcesses() const
 {
     return GameWatcher::listProcesses();

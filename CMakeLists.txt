@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(PrismAim VERSION 1.0.0 LANGUAGES CXX)
+project(PrismAim VERSION 1.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -72,6 +72,7 @@ set(PRISMAIM_QML_FILES
     qml/components/LabeledSlider.qml
     qml/components/PageHeader.qml
     qml/components/ProfileComboBox.qml
+    qml/components/ProShapesCard.qml
     qml/components/RuleDialog.qml
     qml/components/SectionCard.qml
     qml/components/SegmentedControl.qml

@@ -377,6 +377,7 @@ ApplicationWindow {
         StackLayout {
             id: stack
 
+            objectName: "pageStack"
             Layout.fillWidth: true
             Layout.fillHeight: true
             currentIndex: 0

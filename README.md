@@ -15,6 +15,20 @@ Spielerkennung. Kein Injection, kein Eingriff in den Spielprozess.
 *Der Designer im Schnell-Modus: nur die wichtigen Regler – alles andere ist
 unter „Erweitert“ und „Profi-Formen“ einklappbar.*
 
+## Neu in 1.2.0
+
+- **Neue Oberfläche**: die Startseite filtert jetzt per Spiel-Chips
+  (Valorant, CS2, Fortnite, Minecraft, …), die Karten faden gestaffelt ein,
+  und eine neue **Einstellungen-Seite** bündelt alle Schalter, Hotkeys und
+  Daten – aufgeräumt und mit weichen Übergängen.
+- **20 Presets**: neben den recherchierten Pro-Settings jetzt auch eigene
+  Vorlagen für Minecraft (PVP-Dot, Builder), Fortnite (Turbo-Dot, Clean Cross),
+  Valorant (Clean, Dot) plus zwei Allzweck-Formen (Neon-Blitz X, Halo-Ring).
+  Neue Presets landen beim Start automatisch in bestehenden Installationen –
+  vorhandene Profile und Bearbeitungen bleiben unangetastet.
+- **Minecraft-Regel**: neue Standard-Spielregel verknüpft Minecraft
+  automatisch mit dem PVP-Dot.
+
 ## Neu in 1.1.0
 
 - **Presets recherchiert und korrigiert** (Stand Dez 2025 / Sep 2026):
@@ -48,7 +62,8 @@ Gemessen mit `/proc` (CPU-Jiffies über 10 s, `smaps_rollup` PSS) und
 
 ![PrismAim – Profi-Presets mit Live-Vorschau](assets/screenshot-presets.png)
 
-*Zwölf e-sportliche Vorlagen mit Live-Vorschau und einem Klick anwendbar.*
+*Zwanzig Vorlagen – recherchierte Pro-Settings und eigene Spiel-Presets –
+mit Live-Vorschau, einem Klick anwendbar.*
 
 </details>
 
@@ -61,10 +76,13 @@ Gemessen mit `/proc` (CPU-Jiffies über 10 s, `smaps_rollup` PSS) und
 - **Echtes Wayland-Overlay** über LayerShellQt (`LayerOverlay`, ohne Exclusive
   Zone, ohne Tastaturfokus, komplett klickdurchlässig) – auf Systemen ohne
   LayerShell ein generisches Topmost-Overlay.
-- **12 e-sportliche Presets** (Stand: Dez 2025 / Sep 2026, aus verifizierten
-  Pro-Settings): TenZ, Demon1, aspas, donk, ZywOo, s1mple/m0NESY, NiKo (Dot),
-  Peterbot, Bugha, Clix, T-Shape und Shotgun Ring + Dot.
-  Alle Presets sind normale, editierbare Profile.
+- **20 Presets**: zwölf e-sportliche Vorlagen aus verifizierten Pro-Settings
+  (TenZ, Demon1, aspas, donk, ZywOo, s1mple/m0NESY, NiKo, Peterbot, Bugha,
+  Clix, T-Shape, Shotgun Ring) plus eigene Spiel-Presets: Minecraft PvP-Dot
+  und Builder, Fortnite Turbo-Dot und Clean Cross, Valorant Clean und Dot,
+  dazu die Allzweck-Formen Neon-Blitz (X) und Halo-Ring.
+  Alle Presets sind normale, editierbare Profile; neue Vorlagen werden beim
+  Start automatisch ergänzt, ohne eigene Bearbeitungen zu überschreiben.
 - **Vollständiger Crosshair-Designer**: aufgeräumter Schnell-Modus mit nur den
   wichtigen Reglern (Farbe, Länge, Stärke, Abstand, T-Form, Punkt, Kontur);
   alles Weitere – X-Form, Rotation, Ring, Chevron, äußere Linien, Deckkraft,
@@ -265,9 +283,10 @@ ctest --test-dir build --output-on-failure
 QT_QPA_PLATFORM=offscreen ./build/prismaim --smoke-test
 ```
 
-Die Tests prüfen Profil-Serialisierung, Wertebereiche, alle 12 Presets
+Die Tests prüfen Profil-Serialisierung, Wertebereiche, alle 20 Presets
 inklusive der recherchierten Pro-Werte, Standard-Spielregeln,
-Konfigurations-Roundtrip, Import/Export, Prozess-Muster und den Renderer.
+Konfigurations-Roundtrip, Import/Export, den automatischen Preset-Sync,
+Prozess-Muster und den Renderer.
 
 ## Installation
 
@@ -296,7 +315,7 @@ Ordner manuell, wenn auch Profile und Regeln entfernt werden sollen.
 src/
   CrosshairProfile.*   Wertetyp + Serialisierung/Normalisierung
   CrosshairPainter.*   pixelgenauer QPainter-Renderer (DPR-korrekt)
-  PresetLibrary.*      12 Presets + Standard-Spielregeln
+  PresetLibrary.*      20 Presets + Standard-Spielregeln
   ProfileObject.*      QML-Fassade für das aktive Profil
   ConfigManager.*      Persistenz, Import/Export, Debounce
   GameWatcher.*        /proc-Scanner und Regel-Matching
@@ -308,9 +327,10 @@ src/
   main.cpp             CLI, Einzelinstanz, Start
 qml/
   Main.qml             Fenster + Sidebar
-  PresetsPage.qml      Crosshair-Auswahl (Startseite)
+  PresetsPage.qml      Crosshair-Auswahl mit Spiel-Filtern (Startseite)
   DesignerPage.qml     Crosshair-Designer (Schnell-Modus + Erweitert)
-  GamesPage.qml        Automatik und Regeln
+  GamesPage.qml        Spielregeln und Erkennung
+  SettingsPage.qml     Schalter, Hotkeys, Presets-Daten
   Overlay.qml          Overlay-Inhalt
   Theme.qml            Farben, Maße und Motion (Singleton)
   components/          Glas-Flächen, Buttons, Slider, Dialoge, Karten,

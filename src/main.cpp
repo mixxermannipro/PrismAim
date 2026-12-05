@@ -25,7 +25,7 @@
 
 namespace {
 
-constexpr const char *kVersion = "1.1.0";
+constexpr const char *kVersion = "1.2.0";
 #ifdef PRISMAIM_HAVE_DBUS
 constexpr const char *kServiceName = "io.github.prismaim.Control";
 constexpr const char *kObjectPath = "/io/github/prismaim/Control";
@@ -163,7 +163,7 @@ int main(int argc, char **argv)
         QStringLiteral("datei"));
     const QCommandLineOption screenshotPageOption(
         QStringLiteral("screenshot-page"),
-        QStringLiteral("Seite für --screenshot: crosshairs | designer | spiele."),
+        QStringLiteral("Seite für --screenshot: crosshairs | designer | spiele | einstellungen."),
         QStringLiteral("seite"));
     parser.addOption(settingsOption);
     parser.addOption(backgroundOption);
@@ -238,6 +238,8 @@ int main(int argc, char **argv)
             controller.setInitialPage(1);
         else if (page == QLatin1String("spiele"))
             controller.setInitialPage(2);
+        else if (page == QLatin1String("einstellungen"))
+            controller.setInitialPage(3);
         controller.showSettings();
         QTimer::singleShot(1500, &app, [&app, &controller, target] {
             if (controller.grabScreenshot(target)) {

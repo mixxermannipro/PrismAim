@@ -107,6 +107,7 @@ private:
     int indexOfRule(const QString &id) const;
     void setError(const QString &message);
     void ensureRuleProfilesValid();
+    void syncMissingPresets();
 
     QString m_directory;
     CrosshairProfileList m_profiles;

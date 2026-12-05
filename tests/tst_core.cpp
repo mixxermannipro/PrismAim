@@ -23,6 +23,7 @@ private slots:
     void presetsAreComplete();
     void presetsMatchResearch();
     void defaultRulesReferencePresets();
+    void presetSyncAddsMissingPresets();
     void configRoundTrip();
     void configImportExport();
     void freshConfigStartsInactive();
@@ -79,7 +80,7 @@ void CoreTest::profileNormalizeClamps()
 void CoreTest::presetsAreComplete()
 {
     const CrosshairProfileList presets = PresetLibrary::presets();
-    QCOMPARE(presets.size(), 12);
+    QCOMPARE(presets.size(), 20);
 
     QSet<QString> ids;
     for (const CrosshairProfile &preset : presets) {
@@ -146,6 +147,37 @@ void CoreTest::defaultRulesReferencePresets()
     }
 }
 
+void CoreTest::presetSyncAddsMissingPresets()
+{
+    // A config that lost a preset (e.g. deleted by the user) gets it back
+    // automatically on the next start, without touching other profiles.
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+
+    {
+        ConfigManager config(nullptr, directory.path());
+        QCOMPARE(config.profiles().size(), 20);
+        QVERIFY(config.deleteProfile(QStringLiteral("preset-tenz")));
+        QCOMPARE(config.profiles().size(), 19);
+        config.saveNow();
+    }
+    {
+        ConfigManager config(nullptr, directory.path());
+        QCOMPARE(config.profiles().size(), 20);
+
+        bool tenzBack = false;
+        const QVariantList profiles = config.profiles();
+        for (const QVariant &value : profiles) {
+            if (value.toMap().value(QStringLiteral("id")).toString()
+                == QStringLiteral("preset-tenz")) {
+                tenzBack = true;
+                break;
+            }
+        }
+        QVERIFY(tenzBack);
+    }
+}
+
 void CoreTest::configRoundTrip()
 {
     QTemporaryDir directory;
@@ -156,7 +188,7 @@ void CoreTest::configRoundTrip()
         ConfigManager config(nullptr, directory.path());
         activeId = config.activeProfileId();
         QVERIFY(!activeId.isEmpty());
-        QCOMPARE(config.profiles().size(), 12);
+        QCOMPARE(config.profiles().size(), 20);
 
         config.activeProfile()->setName(QStringLiteral("Testprofil"));
         config.activeProfile()->setThickness(7);
@@ -170,7 +202,7 @@ void CoreTest::configRoundTrip()
         QCOMPARE(config.profileName(activeId), QStringLiteral("Testprofil"));
         QCOMPARE(config.activeProfile()->thickness(), 7);
         QCOMPARE(config.paused(), true);
-        QCOMPARE(config.profiles().size(), 12);
+        QCOMPARE(config.profiles().size(), 20);
     }
 }
 

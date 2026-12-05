@@ -70,7 +70,7 @@ public slots:
 
     /** Renders the settings window into a PNG file; used by --screenshot. */
     bool grabScreenshot(const QString &path);
-    /** Jumps to page 0 (Crosshairs), 1 (Designer) or 2 (Spiele); --screenshot. */
+    /** Jumps to page 0 (Crosshairs), 1 (Designer), 2 (Spiele) or 3 (Einstellungen); --screenshot. */
     void setInitialPage(int index);
 
 signals:

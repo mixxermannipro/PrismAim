@@ -184,12 +184,125 @@ CrosshairProfile PresetLibrary::shotgunRing()
     return p;
 }
 
+CrosshairProfile PresetLibrary::minecraftPvp()
+{
+    // Klassischer Minecraft-PvP-Punkt: kein Kreuz, kleiner grüner Punkt.
+    // Deckt das Ziel minimal ab und stört beim Bauen nicht.
+    CrosshairProfile p = basePreset(QStringLiteral("preset-minecraft-pvp"),
+                                    QStringLiteral("Minecraft PvP Dot"),
+                                    QColor(QStringLiteral("#00E676")), 0, 1, 0);
+    p.crossEnabled = false;
+    p.dotEnabled = true;
+    p.dotShape = QStringLiteral("round");
+    p.dotSize = 2;
+    return p;
+}
+
+CrosshairProfile PresetLibrary::minecraftBuild()
+{
+    // Schmales weißes T für Bauen und Redstone: klare Kanten, kleiner
+    // Abstand, keine Outline – hält die View sauber.
+    CrosshairProfile p = basePreset(QStringLiteral("preset-minecraft-build"),
+                                    QStringLiteral("Minecraft Builder"),
+                                    QColor(QStringLiteral("#FFFFFF")), 4, 1, 1);
+    p.showTopLine = false;
+    return p;
+}
+
+CrosshairProfile PresetLibrary::fortniteTurbo()
+{
+    // Turbo-Dot für Fortnite: kleiner cyaner Punkt mit winzigen Armen und
+    // schwarzer Outline – sitzt auch auf hellen Karten.
+    CrosshairProfile p = basePreset(QStringLiteral("preset-fortnite-turbo"),
+                                    QStringLiteral("Fortnite Turbo Dot"),
+                                    QColor(QStringLiteral("#00FFFF")), 1, 1, 0);
+    p.dotEnabled = true;
+    p.dotShape = QStringLiteral("round");
+    p.dotSize = 2;
+    p.outlineEnabled = true;
+    p.outlineThickness = 1;
+    p.outlineOpacity = 100;
+    p.outlineColor = QColor(Qt::black);
+    return p;
+}
+
+CrosshairProfile PresetLibrary::fortniteClean()
+{
+    // Schmales grünes Kreuz ohne Outline für cleanes Fortnite-Aiming.
+    return basePreset(QStringLiteral("preset-fortnite-clean"),
+                      QStringLiteral("Fortnite Clean Cross"),
+                      QColor(QStringLiteral("#7CFC00")), 3, 1, 2);
+}
+
+CrosshairProfile PresetLibrary::valorantClean()
+{
+    // Cleanes Valorant-Reticle: dünn, klein, weiss, ohne Outline und ohne
+    // Dot – der Klassiker für konsequentes Headshot-Aiming.
+    return basePreset(QStringLiteral("preset-valorant-clean"),
+                      QStringLiteral("Valorant Clean"),
+                      QColor(QStringLiteral("#FFFFFF")), 3, 1, 1);
+}
+
+CrosshairProfile PresetLibrary::valorantDot()
+{
+    // Kleiner roter Punkt ohne Kreuz – maximale Sicht auf den Gegner.
+    CrosshairProfile p = basePreset(QStringLiteral("preset-valorant-dot"),
+                                    QStringLiteral("Valorant Dot"),
+                                    QColor(QStringLiteral("#FF3B30")), 0, 1, 0);
+    p.crossEnabled = false;
+    p.dotEnabled = true;
+    p.dotShape = QStringLiteral("round");
+    p.dotSize = 2;
+    return p;
+}
+
+CrosshairProfile PresetLibrary::neonBlitz()
+{
+    // Eigenes "krasses" Allzweck-Crosshair: rotierte X-Form in Neon-Magenta
+    // mit schwarzer Outline – sticht auf jedem Hintergrund auf.
+    CrosshairProfile p = basePreset(QStringLiteral("preset-neon-blitz"),
+                                    QStringLiteral("Neon Blitz (X)"),
+                                    QColor(QStringLiteral("#FF2D9B")), 4, 2, 1);
+    p.xForm = true;
+    p.rotation = 45;
+    p.outlineEnabled = true;
+    p.outlineThickness = 1;
+    p.outlineOpacity = 100;
+    p.outlineColor = QColor(Qt::black);
+    return p;
+}
+
+CrosshairProfile PresetLibrary::haloRing()
+{
+    // Tracking-Ring mit Center-Dot: der Ring zeigt die Hitbox, der Punkt den
+    // Aim – gut für Tracking-intensive Shooters.
+    CrosshairProfile p;
+    p.id = QStringLiteral("preset-halo-ring");
+    p.name = QStringLiteral("Halo Ring + Dot");
+    p.crossEnabled = false;
+    p.color = QColor(QStringLiteral("#00FFFF"));
+    p.opacity = 100;
+    p.circleEnabled = true;
+    p.circleColor = QColor(QStringLiteral("#FFFFFF"));
+    p.circleRadius = 12;
+    p.circleThickness = 1;
+    p.circleOpacity = 60;
+    p.dotEnabled = true;
+    p.dotShape = QStringLiteral("round");
+    p.dotSize = 2;
+    p.dotColor = QColor(QStringLiteral("#00FFFF"));
+    p.normalize();
+    return p;
+}
+
 CrosshairProfileList PresetLibrary::presets()
 {
     return {
         tenz(),        demon1(), aspas(),        donk(),
         zywoo(),       s1mpleMonessy(), niko(),  peterbot(),
         bugha(),       clix(),    tShape(),      shotgunRing(),
+        minecraftPvp(), minecraftBuild(), fortniteTurbo(), fortniteClean(),
+        valorantClean(), valorantDot(), neonBlitz(), haloRing(),
     };
 }
 
@@ -219,12 +332,17 @@ QString PresetLibrary::gameForPreset(const QString &id)
         || id == QLatin1String("preset-s1mple-monessy") || id == QLatin1String("preset-niko"))
         return QStringLiteral("CS2");
     if (id == QLatin1String("preset-peterbot") || id == QLatin1String("preset-bugha")
-        || id == QLatin1String("preset-clix"))
+        || id == QLatin1String("preset-clix") || id == QLatin1String("preset-fortnite-turbo")
+        || id == QLatin1String("preset-fortnite-clean"))
         return QStringLiteral("Fortnite");
     if (id == QLatin1String("preset-tshape"))
         return QStringLiteral("Apex Legends");
     if (id == QLatin1String("preset-shotgun-ring"))
         return QStringLiteral("Shotguns");
+    if (id == QLatin1String("preset-minecraft-pvp") || id == QLatin1String("preset-minecraft-build"))
+        return QStringLiteral("Minecraft");
+    if (id == QLatin1String("preset-neon-blitz") || id == QLatin1String("preset-halo-ring"))
+        return QStringLiteral("Allzweck");
     return QStringLiteral("Eigenes Profil");
 }
 
@@ -234,6 +352,12 @@ QList<GameRule> PresetLibrary::defaultRules()
         makeRule(QStringLiteral("Fortnite"),
                  QStringLiteral("FortniteClient-Win64-Shipping|FortniteLauncher|FortniteGame"),
                  QStringLiteral("preset-peterbot")),
+        // Minecraft (Launcher + Bedrock).  Die Java Edition läuft über
+        // javaw.exe und wird bewusst nicht über einen generischen Treffer
+        // erfasst – die Regel greift für Launcher und Minecraft Windows.
+        makeRule(QStringLiteral("Minecraft"),
+                 QStringLiteral("Minecraft.Windows|MinecraftLauncher|Minecraft"),
+                 QStringLiteral("preset-minecraft-pvp")),
         makeRule(QStringLiteral("Valorant"),
                  QStringLiteral("VALORANT-Win64-Shipping|VALORANT.exe|VALORANT"),
                  QStringLiteral("preset-tenz")),

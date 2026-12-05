@@ -133,6 +133,10 @@ void ConfigManager::load()
         seen.insert(m_profiles.at(i).id);
     }
 
+    // Presets added by a newer app version arrive automatically.  Existing
+    // profiles – including edited presets – are never touched.
+    syncMissingPresets();
+
     m_rules.clear();
     if (root.contains(QStringLiteral("rules"))) {
         const QJsonArray ruleArray = root.value(QStringLiteral("rules")).toArray();
@@ -421,6 +425,23 @@ bool ConfigManager::restorePresets()
         scheduleSave();
     }
     return changed;
+}
+
+void ConfigManager::syncMissingPresets()
+{
+    // Adds presets introduced by a newer app version.  Existing profiles are
+    // left exactly as they are, so user edits are never overwritten.
+    bool added = false;
+    for (const CrosshairProfile &preset : PresetLibrary::presets()) {
+        if (indexOfProfile(preset.id) < 0) {
+            m_profiles.append(preset);
+            added = true;
+        }
+    }
+    if (added) {
+        emit profilesChanged();
+        scheduleSave();
+    }
 }
 
 bool ConfigManager::exportProfile(const QString &id, const QUrl &url)

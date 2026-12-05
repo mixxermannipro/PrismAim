@@ -341,7 +341,7 @@ void AppController::setInitialPage(int index)
     if (!m_window)
         return;
     if (QObject *stack = m_window->findChild<QObject *>(QStringLiteral("pageStack")))
-        stack->setProperty("currentIndex", std::clamp(index, 0, 2));
+        stack->setProperty("currentIndex", std::clamp(index, 0, 3));
 }
 
 QVariantList AppController::listProcesses() const

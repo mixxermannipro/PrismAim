@@ -28,6 +28,43 @@ Item {
         return result;
     }
 
+    // ------------------------------------------------------------
+    // Game filters – "Alle" plus one chip per game found in the
+    // preset list.  The active filter is kept stable when presets
+    // change (e.g. after a sync) as long as the game still exists.
+    // ------------------------------------------------------------
+    property string activeFilter: "Alle"
+
+    property var gameFilters: {
+        const games = ["Alle"];
+        const list = config.profiles;
+        for (let i = 0; i < list.length; ++i) {
+            if (!list[i].isPreset)
+                continue;
+            const game = list[i].game;
+            if (game && games.indexOf(game) < 0)
+                games.push(game);
+        }
+        return games;
+    }
+
+    property var filteredPresets: {
+        if (page.activeFilter === "Alle")
+            return page.presetProfiles;
+        const result = [];
+        const list = page.presetProfiles;
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i].game === page.activeFilter)
+                result.push(list[i]);
+        }
+        return result;
+    }
+
+    onGameFiltersChanged: {
+        if (gameFilters.indexOf(activeFilter) < 0)
+            activeFilter = "Alle";
+    }
+
     Flickable {
         id: flick
 
@@ -48,17 +85,92 @@ Item {
 
             PageHeader {
                 title: "Crosshairs"
-                subtitle: "Klick auf eine Karte wählt das Crosshair aus. „Bearbeiten“ öffnet den Designer für genau dieses Profil."
+                subtitle: "Nach Spiel gefiltert. Klick wählt das Crosshair aus, „Bearbeiten“ öffnet den Designer."
 
-                AppButton {
-                    text: "Presets wiederherstellen"
-                    onClicked: config.restorePresets()
-                }
                 AppButton {
                     text: "Neues Profil"
                     glyph: "+"
                     primary: true
                     onClicked: config.createProfile("Eigenes Crosshair")
+                }
+            }
+
+            // --------------------------------------------------------
+            // Filter chips – one per game, butter-smooth selection
+            // --------------------------------------------------------
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Repeater {
+                    model: page.gameFilters
+
+                    delegate: Rectangle {
+                        id: chip
+
+                        required property string modelData
+                        readonly property bool selected: page.activeFilter === modelData
+
+                        implicitWidth: chipLabel.implicitWidth + 26
+                        implicitHeight: 30
+                        radius: 15
+                        color: chip.selected ? Theme.accentSoft
+                             : (chipHover.pressed ? Qt.rgba(1, 1, 1, 0.03)
+                              : (chipHover.hovered ? Qt.rgba(1, 1, 1, 0.09)
+                                                   : Qt.rgba(1, 1, 1, 0.05)))
+                        border.width: 1
+                        border.color: chip.selected ? Theme.accent : Theme.glassBorder
+                        scale: chipHover.pressed ? 0.96 : 1.0
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.animFast
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        Behavior on border.color {
+                            ColorAnimation {
+                                duration: Theme.animFast
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: Theme.animFast
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+
+                        Text {
+                            id: chipLabel
+                            anchors.centerIn: parent
+                            text: chip.modelData
+                            color: chip.selected ? Theme.accent : Theme.textDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 11
+                            font.weight: chip.selected ? Font.DemiBold : Font.Medium
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Theme.animFast
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+                        }
+
+                        HoverHandler { id: chipHover }
+                        TapHandler {
+                            onTapped: page.activeFilter = chip.modelData
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: page.filteredPresets.length + " Crosshairs"
+                    color: Theme.textFaint
+                    font.family: Theme.monoFamily
+                    font.pixelSize: 10
                 }
             }
 
@@ -69,7 +181,7 @@ Item {
                 rowSpacing: 14
 
                 Repeater {
-                    model: page.presetProfiles
+                    model: page.filteredPresets
 
                     delegate: Rectangle {
                         id: card
@@ -79,6 +191,24 @@ Item {
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: 252
+                        // Staggered fade-in when the filter changes: every
+                        // delegate starts invisible and fades in with a small
+                        // delay per card, capped so big lists stay snappy.
+                        opacity: 0
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Theme.animMedium
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+
+                        Timer {
+                            interval: Math.min(card.Index, 9) * 35
+                            repeat: false
+                            running: true
+                            onTriggered: card.opacity = 1
+                        }
                         radius: Theme.radius
                         color: cardHover.pressed ? Qt.rgba(1, 1, 1, 0.03)
                              : (cardHover.hovered ? Qt.rgba(1, 1, 1, 0.075)

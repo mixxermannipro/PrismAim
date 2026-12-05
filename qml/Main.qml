@@ -213,9 +213,16 @@ ApplicationWindow {
                 NavItem {
                     glyph: "▤"
                     label: "Spiele & Automatik"
-                    hint: "Erkennung & Hotkeys"
+                    hint: "Erkennung & Regeln"
                     selected: stack.currentIndex === 2
                     onClicked: stack.currentIndex = 2
+                }
+                NavItem {
+                    glyph: "⚙"
+                    label: "Einstellungen"
+                    hint: "Schalter, Hotkeys, Daten"
+                    selected: stack.currentIndex === 3
+                    onClicked: stack.currentIndex = 3
                 }
 
                 // --------------------------------------------------------
@@ -370,7 +377,7 @@ ApplicationWindow {
         }
 
         // ----------------------------------------------------------------
-        // Pages – Crosshairs (home), Designer, Spiele & Automatik.
+        // Pages – Crosshairs (home), Designer, Spiele & Automatik, Einstellungen.
         // Butterweicher Wechsel: sanftes Ein-/Ausblenden plus dezente
         // Skalierung, keine hartes Umschalten.
         // ----------------------------------------------------------------
@@ -426,6 +433,25 @@ ApplicationWindow {
                 id: gamesPage
                 opacity: stack.currentIndex === 2 ? 1 : 0
                 scale: stack.currentIndex === 2 ? 1 : 0.985
+                visible: opacity > 0.01
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.animMedium
+                        easing.type: Easing.OutCubic
+                    }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Theme.animMedium
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+
+            SettingsPage {
+                id: settingsPage
+                opacity: stack.currentIndex === 3 ? 1 : 0
+                scale: stack.currentIndex === 3 ? 1 : 0.985
                 visible: opacity > 0.01
                 Behavior on opacity {
                     NumberAnimation {

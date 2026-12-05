@@ -24,6 +24,7 @@ private slots:
     void defaultRulesReferencePresets();
     void configRoundTrip();
     void configImportExport();
+    void freshConfigStartsInactive();
     void profileObjectEmitsChanged();
     void ruleValidation();
     void watcherMatching();
@@ -135,6 +136,19 @@ void CoreTest::configRoundTrip()
         QCOMPARE(config.paused(), true);
         QCOMPARE(config.profiles().size(), 12);
     }
+}
+
+void CoreTest::freshConfigStartsInactive()
+{
+    // Crosshair-X style: a fresh configuration never activates the overlay on
+    // its own.  The user has to enable it explicitly.
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+
+    ConfigManager config(nullptr, directory.path());
+    QCOMPARE(config.autoMode(), false);
+    QCOMPARE(config.overlayEnabled(), false);
+    QCOMPARE(config.paused(), false);
 }
 
 void CoreTest::configImportExport()

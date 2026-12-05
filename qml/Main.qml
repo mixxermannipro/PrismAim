@@ -184,6 +184,56 @@ ApplicationWindow {
                     onClicked: stack.currentIndex = 2
                 }
 
+                Rectangle {
+                    id: activateButton
+                    Layout.fillWidth: true
+                    Layout.topMargin: 16
+                    implicitHeight: 48
+                    radius: Theme.radiusSmall
+                    property bool crosshairActive: config.overlayEnabled
+                    color: crosshairActive
+                           ? (activateHover.hovered ? "#35201D" : "#2A1A18")
+                           : (activateHover.hovered ? "#173823" : "#122A1B")
+                    border.width: 1
+                    border.color: crosshairActive ? Theme.danger : Theme.success
+                    Behavior on color { ColorAnimation { duration: 130 } }
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 9
+
+                        Text {
+                            text: "✛"
+                            color: parent.parent.crosshairActive ? Theme.danger : Theme.success
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 15
+                        }
+                        Text {
+                            text: parent.parent.crosshairActive
+                                  ? "Crosshair deaktivieren"
+                                  : "Crosshair aktivieren"
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                        }
+                    }
+
+                    HoverHandler { id: activateHover }
+                    TapHandler { onTapped: activateButton.clicked() }
+
+                    signal clicked()
+                    onClicked: {
+                        if (config.overlayEnabled) {
+                            config.overlayEnabled = false;
+                        } else {
+                            config.autoMode = false;
+                            config.paused = false;
+                            config.overlayEnabled = true;
+                        }
+                    }
+                }
+
                 Item { Layout.fillHeight: true }
 
                 Rectangle {

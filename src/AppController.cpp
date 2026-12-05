@@ -226,7 +226,7 @@ void AppController::updateStatus()
     if (m_config->paused()) {
         status = tr("Pausiert");
     } else if (!m_config->autoMode()) {
-        status = m_config->overlayEnabled() ? tr("Immer aktiv") : tr("Overlay aus");
+        status = m_config->overlayEnabled() ? tr("Crosshair aktiv") : tr("Crosshair inaktiv");
     } else if (m_watcher->hasGame()) {
         status = tr("Automatik · %1").arg(m_watcher->activeGameName());
     } else {

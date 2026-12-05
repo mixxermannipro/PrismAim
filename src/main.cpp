@@ -25,7 +25,7 @@
 
 namespace {
 
-constexpr const char *kVersion = "1.0.0";
+constexpr const char *kVersion = "1.1.0";
 #ifdef PRISMAIM_HAVE_DBUS
 constexpr const char *kServiceName = "io.github.prismaim.Control";
 constexpr const char *kObjectPath = "/io/github/prismaim/Control";
@@ -45,6 +45,7 @@ void printUsage()
         "  --config <ordner>     Alternativer Konfigurationsordner\n"
         "  --no-tray             Kein System-Tray-Icon anlegen\n"
         "  --smoke-test          QML, Konfiguration und Start prüfen, dann beenden\n"
+        "  --screenshot <datei>  Fenster als PNG speichern, dann beenden\n"
         "  --version             Version anzeigen\n"
         "  -h, --help            Diese Hilfe anzeigen\n\n"
         "Globaler Kurzbefehl: F2 (Einstellungen ein-/ausblenden)\n",
@@ -156,18 +157,29 @@ int main(int argc, char **argv)
                                           QStringLiteral("Kein System-Tray-Icon anlegen."));
     const QCommandLineOption smokeOption(QStringLiteral("smoke-test"),
                                          QStringLiteral("Start prüfen und beenden."));
+    const QCommandLineOption screenshotOption(
+        QStringLiteral("screenshot"),
+        QStringLiteral("Einstellungen-Fenster als PNG speichern und beenden."),
+        QStringLiteral("datei"));
+    const QCommandLineOption screenshotPageOption(
+        QStringLiteral("screenshot-page"),
+        QStringLiteral("Seite für --screenshot: crosshairs | designer | spiele."),
+        QStringLiteral("seite"));
     parser.addOption(settingsOption);
     parser.addOption(backgroundOption);
     parser.addOption(profileOption);
     parser.addOption(configOption);
     parser.addOption(noTrayOption);
     parser.addOption(smokeOption);
+    parser.addOption(screenshotOption);
+    parser.addOption(screenshotPageOption);
     parser.process(app);
 
     QTemporaryDir smokeDirectory;
     QString configDirectory = parser.value(configOption);
+    const bool screenshotMode = parser.isSet(screenshotOption);
     if (configDirectory.isEmpty()) {
-        if (smokeTest) {
+        if (smokeTest || screenshotMode) {
             if (!smokeDirectory.isValid()) {
                 std::fprintf(stderr, "PrismAim: temporärer Ordner konnte nicht angelegt werden.\n");
                 return 1;
@@ -182,7 +194,7 @@ int main(int argc, char **argv)
     QDir().mkpath(configDirectory);
 
     std::unique_ptr<QLockFile> lockFile;
-    if (!smokeTest) {
+    if (!smokeTest && !screenshotMode) {
         lockFile = std::make_unique<QLockFile>(configDirectory + QStringLiteral("/prismaim.lock"));
         lockFile->setStaleLockTime(30000);
         if (!lockFile->tryLock(250)) {
@@ -192,7 +204,7 @@ int main(int argc, char **argv)
     }
 
     ConfigManager config(nullptr, configDirectory);
-    AppController controller(&config, !parser.isSet(noTrayOption) && !smokeTest);
+    AppController controller(&config, !parser.isSet(noTrayOption) && !smokeTest && !screenshotMode);
 
     if (!controller.initialize()) {
         std::fprintf(stderr, "PrismAim: QML-Komponenten konnten nicht geladen werden.\n");
@@ -201,7 +213,7 @@ int main(int argc, char **argv)
 
     // Crosshair-X style: a normal start never shows the overlay on its own.
     // The user activates it explicitly; --background keeps the saved state.
-    if (!smokeTest && !parser.isSet(backgroundOption))
+    if (!smokeTest && !screenshotMode && !parser.isSet(backgroundOption))
         config.setOverlayEnabled(false);
 
     if (parser.isSet(profileOption))
@@ -215,6 +227,29 @@ int main(int argc, char **argv)
         QTimer::singleShot(600, &app, [&app] {
             std::printf("SMOKE_OK\n");
             app.quit();
+        });
+        return app.exec();
+    }
+
+    if (screenshotMode) {
+        const QString target = parser.value(screenshotOption);
+        const QString page = parser.value(screenshotPageOption);
+        if (page == QLatin1String("designer"))
+            controller.setInitialPage(1);
+        else if (page == QLatin1String("spiele"))
+            controller.setInitialPage(2);
+        controller.showSettings();
+        QTimer::singleShot(1500, &app, [&app, &controller, target] {
+            if (controller.grabScreenshot(target)) {
+                std::printf("SCREENSHOT_OK %s\n", qPrintable(target));
+                app.quit();
+            } else {
+                std::fprintf(stderr,
+                             "PrismAim: Fenster konnte nicht erfasst werden "
+                             "(Plattform unterstützt kein grabWindow?).\n");
+                app.quit();
+                std::exit(1);
+            }
         });
         return app.exec();
     }

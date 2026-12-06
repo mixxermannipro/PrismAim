@@ -295,6 +295,90 @@ CrosshairProfile PresetLibrary::haloRing()
     return p;
 }
 
+CrosshairProfile PresetLibrary::praezisionsDot()
+{
+    // Fast unsichtbarer weißer Dot mit voller schwarzer Kontur: pixelgenau
+    // für Tapping und ruhige Hände.  In-Game oft nicht mit sauberer Kontur
+    // machbar, deshalb als eigenes Allzweck-Preset.
+    CrosshairProfile p = basePreset(QStringLiteral("preset-praezisions-dot"),
+                                    QStringLiteral("Präzisions-Dot"),
+                                    QColor(QStringLiteral("#FFFFFF")), 0, 1, 0);
+    p.crossEnabled = false;
+    p.dotEnabled = true;
+    p.dotShape = QStringLiteral("round");
+    p.dotSize = 2;
+    p.outlineEnabled = true;
+    p.outlineThickness = 1;
+    p.outlineOpacity = 100;
+    p.outlineColor = QColor(Qt::black);
+    return p;
+}
+
+CrosshairProfile PresetLibrary::allwetter()
+{
+    // Mint-Kreuz mit voller schwarzer Kontur: auf hellen und dunklen Maps
+    // gleich gut sichtbar – löst das „Crosshair verschwindet im Hintergrund".
+    CrosshairProfile p = basePreset(QStringLiteral("preset-allwetter"),
+                                    QStringLiteral("Allwetter-Kontrast"),
+                                    QColor(QStringLiteral("#00FFA5")), 3, 2, 1);
+    p.outlineEnabled = true;
+    p.outlineThickness = 1;
+    p.outlineOpacity = 100;
+    p.outlineColor = QColor(Qt::black);
+    return p;
+}
+
+CrosshairProfile PresetLibrary::headshotLinie()
+{
+    // T-Form ohne obere Linie: der Blick über die Linie auf den Kopf bleibt
+    // frei, die Seitenlinien führen die Höhe.
+    CrosshairProfile p = basePreset(QStringLiteral("preset-headshot-linie"),
+                                    QStringLiteral("Headshot-Linie (T)"),
+                                    QColor(QStringLiteral("#FFFFFF")), 3, 2, 2);
+    p.showTopLine = false;
+    p.outlineEnabled = true;
+    p.outlineThickness = 1;
+    p.outlineOpacity = 60;
+    p.outlineColor = QColor(Qt::black);
+    return p;
+}
+
+CrosshairProfile PresetLibrary::sprayTrainer()
+{
+    // Chevron-Spitzen rahmen die Zielgröße und machen sichtbar, wenn das
+    // Spray über den Kopf wandert – zum Umgewöhnen.
+    CrosshairProfile p = basePreset(QStringLiteral("preset-spray-trainer"),
+                                    QStringLiteral("Spray-Trainer"),
+                                    QColor(QStringLiteral("#FFD60A")), 4, 2, 2);
+    p.dotEnabled = true;
+    p.dotShape = QStringLiteral("round");
+    p.dotSize = 2;
+    p.chevronEnabled = true;
+    p.chevronAngle = 60;
+    p.chevronLength = 6;
+    p.chevronGap = 4;
+    return p;
+}
+
+CrosshairProfile PresetLibrary::schrotRing()
+{
+    // Offener Ring als Streu-Kreis für Schrotflinten, Punkt für die Mitte.
+    // Der Ring ist oben offen (circleOpen 90°) und deckt das Ziel nicht zu.
+    CrosshairProfile p = basePreset(QStringLiteral("preset-schrot-ring"),
+                                    QStringLiteral("Schrot-Ring"),
+                                    QColor(QStringLiteral("#FF6A5F")), 0, 1, 0);
+    p.crossEnabled = false;
+    p.dotEnabled = true;
+    p.dotShape = QStringLiteral("round");
+    p.dotSize = 2;
+    p.circleEnabled = true;
+    p.circleRadius = 14;
+    p.circleThickness = 1;
+    p.circleOpen = 90;
+    p.circleOpacity = 100;
+    return p;
+}
+
 CrosshairProfileList PresetLibrary::presets()
 {
     return {
@@ -303,6 +387,8 @@ CrosshairProfileList PresetLibrary::presets()
         bugha(),       clix(),    tShape(),      shotgunRing(),
         minecraftPvp(), minecraftBuild(), fortniteTurbo(), fortniteClean(),
         valorantClean(), valorantDot(), neonBlitz(), haloRing(),
+        praezisionsDot(), allwetter(), headshotLinie(), sprayTrainer(),
+        schrotRing(),
     };
 }
 
@@ -341,7 +427,10 @@ QString PresetLibrary::gameForPreset(const QString &id)
         return QStringLiteral("Shotguns");
     if (id == QLatin1String("preset-minecraft-pvp") || id == QLatin1String("preset-minecraft-build"))
         return QStringLiteral("Minecraft");
-    if (id == QLatin1String("preset-neon-blitz") || id == QLatin1String("preset-halo-ring"))
+    if (id == QLatin1String("preset-neon-blitz") || id == QLatin1String("preset-halo-ring")
+        || id == QLatin1String("preset-praezisions-dot") || id == QLatin1String("preset-allwetter")
+        || id == QLatin1String("preset-headshot-linie") || id == QLatin1String("preset-spray-trainer")
+        || id == QLatin1String("preset-schrot-ring"))
         return QStringLiteral("Allzweck");
     return QStringLiteral("Eigenes Profil");
 }

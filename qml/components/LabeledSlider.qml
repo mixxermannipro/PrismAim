@@ -63,24 +63,40 @@ ColumnLayout {
         enabled: root.enabled
         onMoved: root.moved(value)
 
+        // 5 px track, gradient fill #0A84FF → #42A5FF with a soft glow.
         background: Rectangle {
             x: slider.leftPadding
             y: slider.topPadding + slider.availableHeight / 2 - height / 2
             width: slider.availableWidth
-            height: 4
-            radius: 2
+            height: 5
+            radius: 2.5
             color: Theme.borderStrong
 
             Rectangle {
+                id: fill
                 width: Math.max(0, slider.visualPosition * parent.width)
                 height: parent.height
-                radius: 2
-                color: root.enabled ? Theme.accent : Theme.textFaint
+                radius: 2.5
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: root.enabled ? Theme.accent : Theme.textFaint }
+                    GradientStop { position: 1.0; color: root.enabled ? Theme.accentBright : Theme.textFaint }
+                }
                 Behavior on width {
                     NumberAnimation {
                         duration: 50
                         easing.type: Easing.OutCubic
                     }
+                }
+
+                // Soft glow under the filled part – static, no blur effect.
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: parent.width
+                    height: 11
+                    radius: 5.5
+                    color: root.enabled ? Theme.accent : "transparent"
+                    opacity: 0.18
                 }
             }
         }
@@ -89,16 +105,17 @@ ColumnLayout {
             id: handle
             x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
             y: slider.topPadding + slider.availableHeight / 2 - height / 2
-            width: 16
-            height: 16
-            radius: 8
+            width: 17
+            height: 17
+            radius: 8.5
             color: "#FFFFFF"
             border.width: 1
             border.color: "#33000000"
-            scale: slider.pressed ? 1.2 : (handleHover.hovered ? 1.1 : 1.0)
+            // 15 % growth on hover, 120 ms.
+            scale: slider.pressed ? 1.2 : (handleHover.hovered ? 1.15 : 1.0)
             Behavior on scale {
                 NumberAnimation {
-                    duration: Theme.animFast
+                    duration: Theme.animSliderHover
                     easing.type: Easing.OutCubic
                 }
             }

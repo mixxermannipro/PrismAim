@@ -11,7 +11,6 @@ GlassSurface {
     property bool expanded: true
     default property alias content: contentColumn.data
 
-    glassColor: Theme.glassStrong
     Layout.fillWidth: true
     implicitHeight: layout.implicitHeight + 36
 

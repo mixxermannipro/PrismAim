@@ -204,7 +204,7 @@ Item {
                         }
 
                         Timer {
-                            interval: Math.min(card.Index, 9) * 35
+                            interval: Math.min(card.Index, 9) * Theme.staggerMs
                             repeat: false
                             running: true
                             onTriggered: card.opacity = 1
@@ -214,9 +214,10 @@ Item {
                              : (cardHover.hovered ? Qt.rgba(1, 1, 1, 0.075)
                                                   : Qt.rgba(1, 1, 1, 0.045))
                         border.width: 1
-                        border.color: card.isActive ? Theme.accent
+                        border.color: card.isActive ? "transparent"
                                       : (cardHover.hovered ? Theme.borderStrong : Theme.glassBorder)
-                        scale: cardHover.pressed ? 0.99 : (cardHover.hovered ? 1.01 : 1.0)
+                        // Hover lift: the card rises 2 px, 180 ms.
+                        y: cardHover.hovered ? -2 : 0
 
                         Behavior on color {
                             ColorAnimation {
@@ -230,10 +231,45 @@ Item {
                                 easing.type: Easing.OutCubic
                             }
                         }
-                        Behavior on scale {
+                        Behavior on y {
                             NumberAnimation {
-                                duration: Theme.animFast
+                                duration: Theme.animCardHover
                                 easing.type: Easing.OutCubic
+                            }
+                        }
+
+                        // Selection ring: 1 px rgba(10,132,255,0.55) ring plus
+                        // a 4 px outer halo, fading in over 200 ms.
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -5
+                            radius: parent.radius + 5
+                            color: "transparent"
+                            border.width: 4
+                            border.color: Qt.rgba(10 / 255, 132 / 255, 255 / 255, 0.16)
+                            opacity: card.isActive ? 1 : 0
+                            visible: opacity > 0.01
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: Theme.animRing
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -1
+                            radius: parent.radius + 1
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Qt.rgba(10 / 255, 132 / 255, 255 / 255, 0.55)
+                            opacity: card.isActive ? 1 : 0
+                            visible: opacity > 0.01
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: Theme.animRing
+                                    easing.type: Easing.OutCubic
+                                }
                             }
                         }
 
@@ -294,7 +330,7 @@ Item {
                                     }
                                 }
 
-                                // Active check badge
+                                // Active check badge – pops in with a spring.
                                 Rectangle {
                                     anchors.right: parent.right
                                     anchors.top: parent.top
@@ -314,8 +350,9 @@ Item {
                                     }
                                     Behavior on scale {
                                         NumberAnimation {
-                                            duration: Theme.animFast
-                                            easing.type: Easing.OutCubic
+                                            duration: 260
+                                            easing.type: Easing.OutBack
+                                            easing.overshoot: 1.6
                                         }
                                     }
 

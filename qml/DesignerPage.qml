@@ -672,7 +672,6 @@ Item {
 
         background: GlassSurface {
             glassColor: "#F01C1C22"
-            sheenRatio: 0.22
         }
 
         contentItem: ColumnLayout {

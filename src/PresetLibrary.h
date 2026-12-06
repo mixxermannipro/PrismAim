@@ -41,4 +41,13 @@ public:
     static CrosshairProfile valorantDot();
     static CrosshairProfile neonBlitz();
     static CrosshairProfile haloRing();
+
+    // Allzweck-Presets für Formen, die In-Game-Fadenkreuze kaum abbilden
+    // (Issue #6): Dot mit Kontur, Kontrast-Kreuz, T-Linie, Spray-Chevron,
+    // offener Schrot-Ring.
+    static CrosshairProfile praezisionsDot();
+    static CrosshairProfile allwetter();
+    static CrosshairProfile headshotLinie();
+    static CrosshairProfile sprayTrainer();
+    static CrosshairProfile schrotRing();
 };

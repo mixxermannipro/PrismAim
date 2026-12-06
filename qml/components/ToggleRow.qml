@@ -48,31 +48,48 @@ RowLayout {
         implicitHeight: 26
         onToggled: root.toggled(checked)
 
+        // iOS-style switch: 44×26 track, knob glides with a slight overshoot.
         indicator: Rectangle {
             implicitWidth: 44
             implicitHeight: 26
             radius: 13
-            color: control.checked ? Theme.accent : Theme.borderStrong
+            color: Theme.borderStrong
             opacity: root.enabled ? 1.0 : 0.5
-            Behavior on color {
-                ColorAnimation {
-                    duration: Theme.animFast
-                    easing.type: Easing.OutCubic
+
+            // Accent gradient fades in over the gray track (160 ms).
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -1
+                radius: parent.radius + 1
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.accent }
+                    GradientStop { position: 1.0; color: Theme.accentBright }
+                }
+                opacity: control.checked ? 1 : 0
+                visible: opacity > 0.01
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.animFast
+                        easing.type: Easing.OutCubic
+                    }
                 }
             }
 
             Rectangle {
-                width: 20
-                height: 20
-                radius: 10
-                y: 3
-                x: control.checked ? parent.width - width - 3 : 3
+                id: knob
+                width: 22
+                height: 22
+                radius: 11
+                y: 2
+                x: control.checked ? parent.width - width - 2 : 2
                 color: "#FFFFFF"
-                scale: control.pressed ? 1.1 : 1.0
+                scale: control.pressed ? 1.12 : 1.0
+                // Overshoot: the knob springs slightly past its target.
                 Behavior on x {
                     NumberAnimation {
-                        duration: Theme.animMedium
-                        easing.type: Easing.OutCubic
+                        duration: 260
+                        easing.type: Easing.OutBack
+                        easing.overshoot: 1.4
                     }
                 }
                 Behavior on scale {

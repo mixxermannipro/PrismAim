@@ -46,8 +46,8 @@ unter „Erweitert“ und „Profi-Formen“ einklappbar.*
 
 | Messung | Wert |
 |---|---|
-| Start bis einsatzbereit | ~0,3 s (Smoke-Test inkl. 0,6 s Stabilitätsprüfung: 0,85 s) |
-| RAM im Betrieb (PSS, mit gemeinsam genutzten Qt-Bibliotheken) | ~131 MB |
+| Start bis einsatzbereit | ~0,3 s (Smoke-Test inkl. 0,6 s Stabilitätsprüfung: 0,93 s) |
+| RAM im Betrieb (PSS, mit gemeinsam genutzten Qt-Bibliotheken) | ~137 MB (Einstellungen-Fenster offen; im Hintergrund-Modus ~92 MB) |
 | CPU im Leerlauf (App läuft, kein Spiel) | ~0 % |
 | CPU mit aktivem Overlay | ~0 % – das Crosshair ist eine kleine, einmal gerenderte Textur |
 | GPU im Leerlauf | keine Last; nur eine winzige Textur, kein per-Frame-Rendering |

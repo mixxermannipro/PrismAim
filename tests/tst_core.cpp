@@ -22,6 +22,7 @@ private slots:
     void profileNormalizeClamps();
     void presetsAreComplete();
     void presetsMatchResearch();
+    void allzweckPresetsMatchIssue();
     void defaultRulesReferencePresets();
     void presetSyncAddsMissingPresets();
     void configRoundTrip();
@@ -80,7 +81,7 @@ void CoreTest::profileNormalizeClamps()
 void CoreTest::presetsAreComplete()
 {
     const CrosshairProfileList presets = PresetLibrary::presets();
-    QCOMPARE(presets.size(), 20);
+    QCOMPARE(presets.size(), 25);
 
     QSet<QString> ids;
     for (const CrosshairProfile &preset : presets) {
@@ -94,6 +95,66 @@ void CoreTest::presetsAreComplete()
 
     for (const CrosshairProfile &preset : presets)
         QCOMPARE(PresetLibrary::presetById(preset.id).id, preset.id);
+}
+
+void CoreTest::allzweckPresetsMatchIssue()
+{
+    // Werte aus Issue #6, Teil 4: fünf Allzweck-Presets für Formen, die
+    // In-Game-Fadenkreuze kaum abbilden können.
+    const CrosshairProfile dot = PresetLibrary::praezisionsDot();
+    QCOMPARE(dot.id, QStringLiteral("preset-praezisions-dot"));
+    QCOMPARE(PresetLibrary::gameForPreset(dot.id), QStringLiteral("Allzweck"));
+    QVERIFY(!dot.crossEnabled);
+    QVERIFY(dot.dotEnabled);
+    QCOMPARE(dot.dotSize, 2);
+    QCOMPARE(dot.color.name(), QStringLiteral("#ffffff"));
+    QVERIFY(dot.outlineEnabled);
+    QCOMPARE(dot.outlineThickness, 1);
+    QCOMPARE(dot.outlineOpacity, 100);
+
+    const CrosshairProfile allwetter = PresetLibrary::allwetter();
+    QCOMPARE(allwetter.id, QStringLiteral("preset-allwetter"));
+    QCOMPARE(PresetLibrary::gameForPreset(allwetter.id), QStringLiteral("Allzweck"));
+    QCOMPARE(allwetter.lengthX, 3);
+    QCOMPARE(allwetter.lengthY, 3);
+    QCOMPARE(allwetter.thickness, 2);
+    QCOMPARE(allwetter.gap, 1);
+    QCOMPARE(allwetter.color.name(), QStringLiteral("#00ffa5"));
+    QVERIFY(allwetter.outlineEnabled);
+    QCOMPARE(allwetter.outlineOpacity, 100);
+
+    const CrosshairProfile headshot = PresetLibrary::headshotLinie();
+    QCOMPARE(headshot.id, QStringLiteral("preset-headshot-linie"));
+    QCOMPARE(PresetLibrary::gameForPreset(headshot.id), QStringLiteral("Allzweck"));
+    QVERIFY(!headshot.showTopLine);
+    QCOMPARE(headshot.lengthX, 3);
+    QCOMPARE(headshot.thickness, 2);
+    QCOMPARE(headshot.gap, 2);
+    QCOMPARE(headshot.color.name(), QStringLiteral("#ffffff"));
+    QVERIFY(headshot.outlineEnabled);
+    QCOMPARE(headshot.outlineOpacity, 60);
+
+    const CrosshairProfile spray = PresetLibrary::sprayTrainer();
+    QCOMPARE(spray.id, QStringLiteral("preset-spray-trainer"));
+    QCOMPARE(PresetLibrary::gameForPreset(spray.id), QStringLiteral("Allzweck"));
+    QVERIFY(spray.dotEnabled);
+    QCOMPARE(spray.dotSize, 2);
+    QVERIFY(spray.chevronEnabled);
+    QCOMPARE(spray.chevronAngle, 60);
+    QCOMPARE(spray.chevronLength, 6);
+    QCOMPARE(spray.chevronGap, 4);
+    QCOMPARE(spray.color.name(), QStringLiteral("#ffd60a"));
+
+    const CrosshairProfile schrot = PresetLibrary::schrotRing();
+    QCOMPARE(schrot.id, QStringLiteral("preset-schrot-ring"));
+    QCOMPARE(PresetLibrary::gameForPreset(schrot.id), QStringLiteral("Allzweck"));
+    QVERIFY(schrot.dotEnabled);
+    QCOMPARE(schrot.dotSize, 2);
+    QVERIFY(schrot.circleEnabled);
+    QCOMPARE(schrot.circleRadius, 14);
+    QCOMPARE(schrot.circleThickness, 1);
+    QCOMPARE(schrot.circleOpen, 90);
+    QCOMPARE(schrot.color.name(), QStringLiteral("#ff6a5f"));
 }
 
 void CoreTest::presetsMatchResearch()
@@ -156,14 +217,14 @@ void CoreTest::presetSyncAddsMissingPresets()
 
     {
         ConfigManager config(nullptr, directory.path());
-        QCOMPARE(config.profiles().size(), 20);
+        QCOMPARE(config.profiles().size(), 25);
         QVERIFY(config.deleteProfile(QStringLiteral("preset-tenz")));
-        QCOMPARE(config.profiles().size(), 19);
+        QCOMPARE(config.profiles().size(), 24);
         config.saveNow();
     }
     {
         ConfigManager config(nullptr, directory.path());
-        QCOMPARE(config.profiles().size(), 20);
+        QCOMPARE(config.profiles().size(), 25);
 
         bool tenzBack = false;
         const QVariantList profiles = config.profiles();
@@ -188,7 +249,7 @@ void CoreTest::configRoundTrip()
         ConfigManager config(nullptr, directory.path());
         activeId = config.activeProfileId();
         QVERIFY(!activeId.isEmpty());
-        QCOMPARE(config.profiles().size(), 20);
+        QCOMPARE(config.profiles().size(), 25);
 
         config.activeProfile()->setName(QStringLiteral("Testprofil"));
         config.activeProfile()->setThickness(7);
@@ -202,7 +263,7 @@ void CoreTest::configRoundTrip()
         QCOMPARE(config.profileName(activeId), QStringLiteral("Testprofil"));
         QCOMPARE(config.activeProfile()->thickness(), 7);
         QCOMPARE(config.paused(), true);
-        QCOMPARE(config.profiles().size(), 20);
+        QCOMPARE(config.profiles().size(), 25);
     }
 }
 

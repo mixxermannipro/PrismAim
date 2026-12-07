@@ -15,7 +15,7 @@ Kein Injection, kein Eingriff in den Spielprozess, keine Spielspeicher-Manipulat
 ![Qt](https://img.shields.io/badge/Qt-6.5%2B-41CD52)
 ![Lizenz](https://img.shields.io/badge/Lizenz-MIT-blue)
 
-![PrismAim Studio – Crosshair-Designer mit Live-Vorschau](assets/screenshot-designer.png)
+![PrismAim Studio – Übersicht mit allen Crosshair-Presets](assets/screenshot-studio.png)
 
 ## Was die App kann
 
@@ -42,8 +42,6 @@ Kein Injection, kein Eingriff in den Spielprozess, keine Spielspeicher-Manipulat
   wiederherstellen.
 - **Autoupdater (Desktop)**: sucht beim Start und alle 30 Minuten nach einer
   signierten neuen Version.
-
-![PrismAim Studio – Profi-Presets](assets/screenshot-presets.png)
 
 ## Installation
 
@@ -114,7 +112,7 @@ sowie optional LayerShellQt und KF6 GlobalAccel für den Vollausbau.
 ```bash
 sudo dnf install \
   gcc-c++ cmake ninja-build \
-  qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland-devel \
+  qt6-qtbase-devel qt6-qtwayland-devel \
   layer-shell-qt-devel kf6-kglobalaccel-devel
 
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -165,7 +163,6 @@ PRISMAIM_OVERLAY_BIN="$PWD/../build/prismaim-overlay" npm run tauri:dev
 ```bash
 cmake --build build
 ctest --test-dir build --output-on-failure
-QT_QPA_PLATFORM=offscreen ./build/prismaim --smoke-test
 
 cd web
 npm run lint
@@ -249,7 +246,6 @@ src/
   OverlaySurface.*     transparentes LayerShell-/Topmost-Overlay
   ShortcutManager.*    KF6 GlobalAccel (F2), optional
   overlay_main.cpp     JSON-IPC-Sidecar (stdin/stdout)
-  main.cpp             alte Qt-Referenzoberfläche (nicht Teil des Releases)
 web/
   src/                 React-Oberfläche (Single Source of Truth)
   src-tauri/           Tauri-Fenster, Sidecar-Verwaltung, Autoupdater

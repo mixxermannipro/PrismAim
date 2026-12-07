@@ -99,6 +99,9 @@ jobs:
       - name: App bauen und Release erstellen
         uses: tauri-apps/tauri-action@v1
         env:
+          # linuxdeploy (AppImage-Bundling) crasht beim Strippen moderner
+          # ELF-Sektionen (.relr.dyn). NO_STRIP umgeht das (tauri-apps/tauri#14796).
+          NO_STRIP: 'true'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}

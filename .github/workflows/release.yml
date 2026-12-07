@@ -1,8 +1,12 @@
 name: Release (PrismAim Studio)
 
-# Erstellt beim Push eines Tags `v<Version>` (z. B. v1.2.0) den GitHub-Release
+# Erstellt beim Push eines Tags `v<Version>` (z. B. v1.3.0) den GitHub-Release
 # mit allen Desktop-Paketen und der latest.json für den Autoupdater.
 # Der Tag muss zur `version` in web/src-tauri/tauri.conf.json passen.
+#
+# Linux bekommt zusätzlich die native Overlay-Engine `prismaim-overlay`
+# (Qt 6 + LayerShellQt + KF6 GlobalAccel). Windows und macOS bauen die
+# Tauri-Oberfläche ohne Sidecar; dort meldet die App „Overlay nicht verfügbar“.
 
 on:
   push:
@@ -13,8 +17,37 @@ permissions:
   contents: write
 
 jobs:
+  sidecar:
+    name: Overlay-Sidecar (Linux)
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Abhängigkeiten installieren
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            gcc-c++ cmake ninja-build git \
+            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland-devel \
+            layer-shell-qt-devel kf6-kglobalaccel-devel
+
+      - name: Quellcode auschecken
+        uses: actions/checkout@v7
+
+      - name: Sidecar bauen und testen
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target prismaim-overlay tst_core --parallel
+          ctest --test-dir build --output-on-failure
+
+      - name: Sidecar-Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: prismaim-overlay-linux
+          path: build/prismaim-overlay
+          if-no-files-found: error
+
   release:
     name: ${{ matrix.platform }}
+    needs: sidecar
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +64,13 @@ jobs:
     steps:
       - name: Quellcode auschecken
         uses: actions/checkout@v7
+
+      - name: Overlay-Sidecar herunterladen (Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        uses: actions/download-artifact@v4
+        with:
+          name: prismaim-overlay-linux
+          path: build
 
       - name: Node einrichten
         uses: actions/setup-node@v7
@@ -67,12 +107,14 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'PrismAim Studio v__VERSION__'
           releaseBody: |
-            Desktop-Version von PrismAim Studio – die Web-Oberfläche als native
-            App für Linux, Windows und macOS.
+            PrismAim Studio – Crosshair-Designer und natives Overlay in einer App.
 
-            - **Linux**: AppImage (für den Autoupdater) oder .deb / .rpm
-            - **Windows**: MSI-Installer oder Setup.exe
-            - **macOS**: DMG für Apple Silicon und Intel
+            - **Linux**: AppImage (für den Autoupdater) oder .deb / .rpm.
+              Das echte Overlay und die globale F2-Taste brauchen Qt 6.5+,
+              LayerShellQt und KF6 GlobalAccel (KDE Plasma 6/Wayland).
+              Ohne diese Pakete läuft die Oberfläche normal weiter.
+            - **Windows**: MSI-Installer oder Setup.exe – Oberfläche ohne Overlay.
+            - **macOS**: DMG für Apple Silicon und Intel – Oberfläche ohne Overlay.
 
             Die App sucht beim Start und alle 30 Minuten automatisch nach neuen
             Versionen, lädt sie signiert im Hintergrund und startet nach

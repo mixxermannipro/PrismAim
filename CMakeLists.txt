@@ -53,32 +53,33 @@ else()
 endif()
 
 # ---------------------------------------------------------------------------
-# Slim headless overlay sidecar (controlled by the PrismAim Studio app)
+# Slim headless overlay sidecar (controlled by the PrismAim Studio app).
+# Linux-only: the overlay relies on Wayland layer-shell and KF6, and the
+# sidecar sources use POSIX headers (unistd.h). Windows and macOS builds of
+# the Tauri app run without the sidecar (graceful degradation).
 # ---------------------------------------------------------------------------
-qt_add_executable(prismaim-overlay
-    src/overlay_main.cpp
-    src/OverlaySurface.cpp
-    src/OverlaySurface.h
-    src/ShortcutManager.cpp
-    src/ShortcutManager.h
-)
+if(LINUX)
+    qt_add_executable(prismaim-overlay
+        src/overlay_main.cpp
+        src/OverlaySurface.cpp
+        src/OverlaySurface.h
+        src/ShortcutManager.cpp
+        src/ShortcutManager.h
+    )
 
-target_link_libraries(prismaim-overlay PRIVATE prismaim_core)
-target_compile_definitions(prismaim-overlay PRIVATE
-    PRISMAIM_VERSION_STRING="${PROJECT_VERSION}")
+    target_link_libraries(prismaim-overlay PRIVATE prismaim_core)
+    target_compile_definitions(prismaim-overlay PRIVATE
+        PRISMAIM_VERSION_STRING="${PROJECT_VERSION}")
 
-if(LayerShellQt_FOUND)
-    target_compile_definitions(prismaim-overlay PRIVATE PRISMAIM_HAVE_LAYER_SHELL)
-    target_link_libraries(prismaim-overlay PRIVATE LayerShellQt::Interface)
-endif()
-if(KF6GlobalAccel_FOUND)
-    target_compile_definitions(prismaim-overlay PRIVATE PRISMAIM_HAVE_KGLOBALACCEL)
-    target_link_libraries(prismaim-overlay PRIVATE KF6::GlobalAccel)
-endif()
+    if(LayerShellQt_FOUND)
+        target_compile_definitions(prismaim-overlay PRIVATE PRISMAIM_HAVE_LAYER_SHELL)
+        target_link_libraries(prismaim-overlay PRIVATE LayerShellQt::Interface)
+    endif()
+    if(KF6GlobalAccel_FOUND)
+        target_compile_definitions(prismaim-overlay PRIVATE PRISMAIM_HAVE_KGLOBALACCEL)
+        target_link_libraries(prismaim-overlay PRIVATE KF6::GlobalAccel)
+    endif()
 
-if(MSVC)
-    target_compile_options(prismaim-overlay PRIVATE /W4)
-else()
     target_compile_options(prismaim-overlay PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 

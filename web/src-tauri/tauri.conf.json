@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "PrismAim Studio",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "identifier": "io.github.prismaim.studio",
   "build": {
     "frontendDist": "../dist",
@@ -40,7 +40,7 @@
     ],
     "category": "Utility",
     "shortDescription": "Präzises Crosshair-Design-Studio",
-    "longDescription": "Crosshair-Designer mit Live-Vorschau, 25 Presets, Overlay-Test und Spielregeln – die Desktop-Version von PrismAim für Linux, Windows und macOS.",
+    "longDescription": "Crosshair-Designer mit Live-Vorschau, Presets und Spielregeln – plus echtes Always-on-Top-Overlay über Spielen (Linux). App verstecken, weiterspielen, F2 zum Wechseln.",
     "homepage": "https://github.com/mixxermannipro/PrismAim",
     "publisher": "mixxermannipro",
     "copyright": "Copyright © 2026 mixxermannipro",

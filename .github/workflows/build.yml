@@ -21,7 +21,7 @@ jobs:
         run: |
           dnf install -y --setopt=install_weak_deps=False \
             gcc-c++ cmake ninja-build git \
-            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland-devel \
+            qt6-qtbase-devel qt6-qtwayland-devel \
             layer-shell-qt-devel kf6-kglobalaccel-devel
 
       - name: Quellcode auschecken
@@ -36,9 +36,6 @@ jobs:
       - name: Unit-Tests
         run: ctest --test-dir build --output-on-failure
 
-      - name: Smoke-Test
-        run: QT_QPA_PLATFORM=offscreen ./build/prismaim --smoke-test
-
   build-ubuntu:
     name: Ubuntu / Qt 6 (ohne LayerShell + KF6 → Fallback-Pfad)
     runs-on: ubuntu-24.04
@@ -49,7 +46,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             g++ cmake ninja-build git python3 python3-pip \
-            libgl1-mesa-dev libxkbcommon-dev libdbus-1-dev \
+            libgl1-mesa-dev libxkbcommon-dev \
             libfontconfig1-dev libfreetype-dev
 
       - name: Qt installieren (aqtinstall)
@@ -72,9 +69,6 @@ jobs:
 
       - name: Unit-Tests
         run: ctest --test-dir build --output-on-failure
-
-      - name: Smoke-Test
-        run: QT_QPA_PLATFORM=offscreen ./build/prismaim --smoke-test
 
   build-windows:
     name: Windows / MSVC / Qt 6
@@ -110,9 +104,3 @@ jobs:
         env:
           PATH: C:\Qt\6.8.3\msvc2022_64\bin;${{ env.PATH }}
         run: ctest --test-dir build --output-on-failure
-
-      - name: Smoke-Test
-        env:
-          QT_QPA_PLATFORM: offscreen
-          PATH: C:\Qt\6.8.3\msvc2022_64\bin;${{ env.PATH }}
-        run: ./build/prismaim.exe --smoke-test

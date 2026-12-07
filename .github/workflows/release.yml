@@ -26,7 +26,7 @@ jobs:
         run: |
           dnf install -y --setopt=install_weak_deps=False \
             gcc-c++ cmake ninja-build git \
-            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland-devel \
+            qt6-qtbase-devel qt6-qtwayland-devel \
             layer-shell-qt-devel kf6-kglobalaccel-devel
 
       - name: Quellcode auschecken

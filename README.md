@@ -4,8 +4,13 @@ Präzises Crosshair-Overlay für **KDE Plasma auf Wayland**. Native C++20/Qt 6,
 echtes Layer-Shell-Overlay, globale F2-Taste, System-Tray und automatische
 Spielerkennung. Kein Injection, kein Eingriff in den Spielprozess.
 
+Zusätzlich gibt es **PrismAim Studio**: dieselbe Web-Oberfläche als Desktop-App
+für Linux, Windows und macOS – mit Autoupdater (siehe
+[PrismAim Studio](#prismaim-studio--web--und-desktop-version)).
+
 [![GitHub](https://img.shields.io/badge/GitHub-mixxermannipro%2FPrismAim-181717?logo=github)](https://github.com/mixxermannipro/PrismAim)
 [![Build und Tests](https://github.com/mixxermannipro/PrismAim/actions/workflows/build.yml/badge.svg)](https://github.com/mixxermannipro/PrismAim/actions/workflows/build.yml)
+[![Web und Desktop](https://github.com/mixxermannipro/PrismAim/actions/workflows/web.yml/badge.svg)](https://github.com/mixxermannipro/PrismAim/actions/workflows/web.yml)
 ![Plattform](https://img.shields.io/badge/Plattform-Linux%20%C2%B7%20Windows-0A84FF)
 ![Qt](https://img.shields.io/badge/Qt-6.5%2B-41CD52)
 ![Lizenz](https://img.shields.io/badge/Lizenz-MIT-blue)
@@ -28,6 +33,9 @@ unter „Erweitert“ und „Profi-Formen“ einklappbar.*
   vorhandene Profile und Bearbeitungen bleiben unangetastet.
 - **Minecraft-Regel**: neue Standard-Spielregel verknüpft Minecraft
   automatisch mit dem PVP-Dot.
+- **PrismAim Studio (Web & Desktop)**: die Web-Oberfläche jetzt auch als
+  Desktop-App für Linux, Windows und macOS – gebaut mit Tauri 2 und mit
+  signiertem Autoupdater. Der Code liegt im Unterordner `web/`.
 
 ## Neu in 1.1.0
 
@@ -308,6 +316,54 @@ PREFIX="$HOME/.local" ./install.sh
 
 Die Deinstallation lässt `~/.config/prismaim/` absichtlich stehen. Lösche den
 Ordner manuell, wenn auch Profile und Regeln entfernt werden sollen.
+
+## PrismAim Studio – Web- & Desktop-Version
+
+Neben dem Qt-Overlay gibt es **PrismAim Studio**: die Web-Oberfläche aus
+Google AI Studio als eigenständige App. Der Code liegt im Unterordner `web/`
+(React + Vite), der Desktop-Wrapper nutzt **Tauri 2** (`web/src-tauri/`).
+Die Qt-App bleibt davon unangetastet – beide können parallel installiert sein.
+
+### Im Browser entwickeln
+
+```bash
+cd web
+npm install
+npm run dev        # Entwicklungsserver auf http://localhost:3000
+npm run lint       # TypeScript-Prüfung
+npm run build      # Produktions-Build nach web/dist/
+```
+
+### Desktop-App bauen
+
+Voraussetzungen unter Linux: `webkit2gtk-4.1`, `libsoup-3.0`, Rust/Cargo und
+Node. Unter Windows/macOS gelten die Standard-Tauri-Voraussetzungen.
+
+```bash
+cd web
+npm run tauri:dev    # App im Dev-Modus starten
+npm run tauri:build  # release bauen (AppImage, .deb, .rpm …)
+```
+
+Die Pakete landen in `web/src-tauri/target/release/bundle/`. Unter Linux ist
+das **AppImage** das Paket für den Autoupdater.
+
+**Wichtig:** Die Release-Pakete werden signiert. Dafür muss die Umgebungs-
+Variable `TAURI_SIGNING_PRIVATE_KEY` (Inhalt des privaten Schlüssels) und
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` gesetzt sein. Ohne Schlüssel bricht der
+Build mit „A public key has been found, but no private key" ab – dann entweder
+Key setzen oder `-- --no-sign` anhängen (nur für lokale Tests, der Updater
+akzeptiert unsignierte Pakete nicht).
+
+### Autoupdater
+
+Beim Start und alle 30 Minuten sucht die App auf GitHub nach einer neueren
+Version (`https://github.com/mixxermannipro/PrismAim/releases/latest/download/latest.json`),
+lädt signierte Updates im Hintergrund und startet nach Bestätigung neu.
+Neue Versionen werden über den GitHub-Release-Prozess veröffentlicht:
+Tag `v<Version>` pushen (muss zur `version` in `web/src-tauri/tauri.conf.json`
+passen) – der Workflow `.github/workflows/release.yml` baut dann alle
+Plattformen und legt `latest.json` an.
 
 ## Technischer Aufbau
 

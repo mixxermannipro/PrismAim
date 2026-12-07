@@ -58,6 +58,14 @@ jobs:
         with:
           workspaces: web/src-tauri
 
+      - name: Sidecar-Platzhalter anlegen
+        # tauri.linux.conf.json deklariert ../../build/prismaim-overlay als
+        # Ressource; der Tauri-Buildskript verlangt den Pfad auch für
+        # `cargo check`. build/ ist in Git ignoriert, der echte Sidecar-Build
+        # läuft im Release-Workflow (Linux-Job) – für den Check genügt eine
+        # leere Datei.
+        run: mkdir -p build && touch build/prismaim-overlay
+
       - name: Rust-Code prüfen
         run: cargo check
         working-directory: web/src-tauri

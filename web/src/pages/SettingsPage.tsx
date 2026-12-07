@@ -11,6 +11,7 @@ export const SettingsPage: React.FC = () => {
     shortcutText,
     configPath,
     version,
+    isDesktopApp,
     setOverlayEnabled,
     setPaused,
     setAutoMode,
@@ -129,7 +130,9 @@ export const SettingsPage: React.FC = () => {
       <GroupedSection title="Tastaturkürzel">
         <div className="divide-y divide-white/[0.06]">
           <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <span className="text-[13px] text-[#F5F5F7]">Overlay ein- und ausblenden</span>
+            <span className="text-[13px] text-[#F5F5F7]">
+              {isDesktopApp ? 'App ein- und ausblenden' : 'Overlay ein- und ausblenden'}
+            </span>
             <KeyCap label={shortcutText} />
           </div>
           <div className="flex items-center justify-between gap-4 px-4 py-3">

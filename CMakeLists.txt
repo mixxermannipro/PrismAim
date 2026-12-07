@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(PrismAim VERSION 1.2.0 LANGUAGES CXX)
+project(PrismAim VERSION 1.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -51,7 +51,9 @@ add_library(prismaim_core STATIC
 )
 
 target_include_directories(prismaim_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(prismaim_core PUBLIC Qt6::Core Qt6::Gui Qt6::Qml)
+# Core stays free of Qml/Quick so the slim overlay sidecar can link only
+# Qt6::Core + Qt6::Gui.
+target_link_libraries(prismaim_core PUBLIC Qt6::Core Qt6::Gui)
 
 # ---------------------------------------------------------------------------
 # QML resources
@@ -149,6 +151,36 @@ else()
 endif()
 
 # ---------------------------------------------------------------------------
+# Slim headless overlay sidecar (controlled by the PrismAim Studio app)
+# ---------------------------------------------------------------------------
+qt_add_executable(prismaim-overlay
+    src/overlay_main.cpp
+    src/OverlaySurface.cpp
+    src/OverlaySurface.h
+    src/ShortcutManager.cpp
+    src/ShortcutManager.h
+)
+
+target_link_libraries(prismaim-overlay PRIVATE prismaim_core)
+target_compile_definitions(prismaim-overlay PRIVATE
+    PRISMAIM_VERSION_STRING="${PROJECT_VERSION}")
+
+if(LayerShellQt_FOUND)
+    target_compile_definitions(prismaim-overlay PRIVATE PRISMAIM_HAVE_LAYER_SHELL)
+    target_link_libraries(prismaim-overlay PRIVATE LayerShellQt::Interface)
+endif()
+if(KF6GlobalAccel_FOUND)
+    target_compile_definitions(prismaim-overlay PRIVATE PRISMAIM_HAVE_KGLOBALACCEL)
+    target_link_libraries(prismaim-overlay PRIVATE KF6::GlobalAccel)
+endif()
+
+if(MSVC)
+    target_compile_options(prismaim-overlay PRIVATE /W4)
+else()
+    target_compile_options(prismaim-overlay PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
 enable_testing()
@@ -162,7 +194,7 @@ add_test(NAME tst_core COMMAND tst_core)
 # ---------------------------------------------------------------------------
 include(GNUInstallDirs)
 
-install(TARGETS prismaim RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS prismaim prismaim-overlay RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES assets/io.github.prismaim.desktop
         DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES assets/prismaim.svg

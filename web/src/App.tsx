@@ -4,6 +4,7 @@ import {
   Crosshair,
   Gamepad2,
   LayoutGrid,
+  Minimize2,
   Settings,
   SlidersHorizontal,
   Target,
@@ -191,6 +192,9 @@ const PrismAimShell: React.FC = () => {
     page,
     setPage,
     toggleMainActivate,
+    isDesktopApp,
+    overlayAvailable,
+    hideAppWindow,
   } = usePrismAim();
 
   const navItems: NavItemConfig[] = [
@@ -305,6 +309,18 @@ const PrismAimShell: React.FC = () => {
             <span>{isOverlayOn ? 'Overlay deaktivieren' : 'Overlay aktivieren'}</span>
           </button>
 
+          {/* Hide app to desktop (Tauri); F2 brings it back system-wide */}
+          {isDesktopApp && (
+            <button
+              type="button"
+              onClick={hideAppWindow}
+              className="flex h-[32px] w-full cursor-pointer items-center justify-center gap-2 rounded-[9px] bg-white/[0.06] text-[12px] font-medium text-[#AEAEB2] transition-colors duration-150 hover:bg-white/[0.1] hover:text-[#F5F5F7] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A84FF]"
+            >
+              <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>App verstecken</span>
+            </button>
+          )}
+
           {/* Quiet shortcut hint */}
           <div className="flex items-center justify-between px-1 text-[11px] text-[#636366]">
             <span>Kurzbefehl</span>
@@ -333,9 +349,13 @@ const PrismAimShell: React.FC = () => {
         </AnimatePresence>
       </main>
 
-      {/* Click-through Viewport Crosshair Overlay with Live Sensors */}
+      {/* Click-through Viewport Crosshair Overlay with Live Sensors.
+          Im Tauri-Modus mit verbundenem Sidecar zeichnet die native
+          Overlay-Engine das Crosshair – dann keine doppelte Vorschau. */}
       <AnimatePresence>
-        {overlayVisible && <LiveViewportOverlay profile={activeProfile} />}
+        {overlayVisible && !(isDesktopApp && overlayAvailable) && (
+          <LiveViewportOverlay profile={activeProfile} />
+        )}
       </AnimatePresence>
 
       {/* Quiet Apple-style Toast Notification */}

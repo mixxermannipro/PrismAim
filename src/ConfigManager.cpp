@@ -20,9 +20,10 @@ constexpr int kSaveDelayMs = 300;
 constexpr int kProfilesNotifyDelayMs = 120;
 } // namespace
 
-ConfigManager::ConfigManager(QObject *parent, const QString &configDirectory)
+ConfigManager::ConfigManager(QObject *parent, const QString &configDirectory, bool seedPresets)
     : QObject(parent)
     , m_directory(configDirectory.isEmpty() ? defaultConfigDirectory() : configDirectory)
+    , m_seedPresets(seedPresets)
 {
     m_activeObject = new ProfileObject(CrosshairProfile::defaults(), this, this);
 
@@ -45,6 +46,10 @@ ConfigManager::~ConfigManager()
 
 QString ConfigManager::defaultConfigDirectory() const
 {
+    // Test/development override; the shipped app uses the standard location.
+    const QString envOverride = qEnvironmentVariable("PRISMAIM_CONFIG_DIR");
+    if (!envOverride.isEmpty())
+        return envOverride;
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
         + QStringLiteral("/prismaim");
 }
@@ -120,7 +125,7 @@ void ConfigManager::load()
         if (profile.isValid())
             m_profiles.append(profile);
     }
-    if (m_profiles.isEmpty()) {
+    if (m_profiles.isEmpty() && m_seedPresets) {
         m_profiles = PresetLibrary::presets();
     }
 
@@ -157,11 +162,23 @@ void ConfigManager::load()
     m_hideSettingsOnGameStart = root.value(QStringLiteral("hideSettingsOnGameStart")).toBool(true);
     m_monitorName = root.value(QStringLiteral("monitorName")).toString().trimmed();
 
-    m_activeId = root.value(QStringLiteral("activeProfileId")).toString();
-    if (indexOfProfile(m_activeId) < 0)
-        m_activeId = m_profiles.first().id;
+    m_favoriteIds.clear();
+    const QJsonArray favoriteArray = root.value(QStringLiteral("favoriteIds")).toArray();
+    for (const QJsonValue &value : favoriteArray) {
+        const QString favoriteId = value.toString().trimmed();
+        if (!favoriteId.isEmpty() && !m_favoriteIds.contains(favoriteId))
+            m_favoriteIds.append(favoriteId);
+    }
 
-    m_activeObject->setProfile(m_profiles.at(indexOfProfile(m_activeId)), false);
+    m_activeId = root.value(QStringLiteral("activeProfileId")).toString();
+    if (m_profiles.isEmpty()) {
+        m_activeId.clear();
+    } else if (indexOfProfile(m_activeId) < 0) {
+        m_activeId = m_profiles.first().id;
+    }
+
+    if (!m_profiles.isEmpty())
+        m_activeObject->setProfile(m_profiles.at(indexOfProfile(m_activeId)), false);
     ensureRuleProfilesValid();
 
     // Persist migrations/normalisations quietly.
@@ -170,17 +187,25 @@ void ConfigManager::load()
 
 void ConfigManager::seedDefaults()
 {
-    m_profiles = PresetLibrary::presets();
-    m_rules = PresetLibrary::defaultRules();
-    m_activeId = QStringLiteral("preset-tenz");
-    if (indexOfProfile(m_activeId) < 0 && !m_profiles.isEmpty())
-        m_activeId = m_profiles.first().id;
-    m_activeObject->setProfile(m_profiles.at(indexOfProfile(m_activeId)), false);
+    if (m_seedPresets) {
+        m_profiles = PresetLibrary::presets();
+        m_rules = PresetLibrary::defaultRules();
+        m_activeId = QStringLiteral("preset-tenz");
+        if (indexOfProfile(m_activeId) < 0 && !m_profiles.isEmpty())
+            m_activeId = m_profiles.first().id;
+        if (!m_profiles.isEmpty())
+            m_activeObject->setProfile(m_profiles.at(indexOfProfile(m_activeId)), false);
+    } else {
+        m_profiles.clear();
+        m_rules.clear();
+        m_activeId.clear();
+    }
     m_autoMode = false;
     m_paused = false;
     m_overlayEnabled = false;
     m_hideSettingsOnGameStart = true;
     m_monitorName.clear();
+    m_favoriteIds.clear();
     ensureRuleProfilesValid();
 }
 
@@ -254,6 +279,11 @@ void ConfigManager::saveNow()
     root.insert(QStringLiteral("overlayEnabled"), m_overlayEnabled);
     root.insert(QStringLiteral("hideSettingsOnGameStart"), m_hideSettingsOnGameStart);
     root.insert(QStringLiteral("monitorName"), m_monitorName);
+
+    QJsonArray favoriteArray;
+    for (const QString &favoriteId : m_favoriteIds)
+        favoriteArray.append(favoriteId);
+    root.insert(QStringLiteral("favoriteIds"), favoriteArray);
 
     QJsonArray profileArray;
     for (const CrosshairProfile &profile : m_profiles)
@@ -429,6 +459,11 @@ bool ConfigManager::restorePresets()
 
 void ConfigManager::syncMissingPresets()
 {
+    // The headless overlay service does not own a preset library; the web UI
+    // is the single source of truth and pushes the full configuration.
+    if (!m_seedPresets)
+        return;
+
     // Adds presets introduced by a newer app version.  Existing profiles are
     // left exactly as they are, so user edits are never overwritten.
     bool added = false;
@@ -661,4 +696,110 @@ void ConfigManager::setMonitorName(const QString &value)
     m_monitorName = trimmed;
     emit monitorNameChanged();
     scheduleSave();
+}
+
+void ConfigManager::setFavoriteIds(const QStringList &ids)
+{
+    QStringList cleaned;
+    for (const QString &raw : ids) {
+        const QString id = raw.trimmed();
+        if (!id.isEmpty() && !cleaned.contains(id))
+            cleaned.append(id);
+    }
+    if (m_favoriteIds == cleaned)
+        return;
+    m_favoriteIds = cleaned;
+    scheduleSave();
+}
+
+QJsonObject ConfigManager::configJson() const
+{
+    QJsonObject root;
+    root.insert(QStringLiteral("activeProfileId"), m_activeId);
+    root.insert(QStringLiteral("autoMode"), m_autoMode);
+    root.insert(QStringLiteral("paused"), m_paused);
+    root.insert(QStringLiteral("overlayEnabled"), m_overlayEnabled);
+    root.insert(QStringLiteral("hideSettingsOnGameStart"), m_hideSettingsOnGameStart);
+    root.insert(QStringLiteral("monitorName"), m_monitorName);
+
+    QJsonArray favoriteArray;
+    for (const QString &favoriteId : m_favoriteIds)
+        favoriteArray.append(favoriteId);
+    root.insert(QStringLiteral("favoriteIds"), favoriteArray);
+
+    QJsonArray profileArray;
+    for (const CrosshairProfile &profile : m_profiles)
+        profileArray.append(QJsonValue::fromVariant(profile.toVariantMap()).toObject());
+    root.insert(QStringLiteral("profiles"), profileArray);
+
+    QJsonArray ruleArray;
+    for (const GameRule &rule : m_rules)
+        ruleArray.append(rule.toJson());
+    root.insert(QStringLiteral("rules"), ruleArray);
+
+    return root;
+}
+
+bool ConfigManager::applyExternalConfig(const QJsonObject &root, QString *error)
+{
+    CrosshairProfileList newProfiles;
+    const QJsonArray profileArray = root.value(QStringLiteral("profiles")).toArray();
+    for (const QJsonValue &value : profileArray) {
+        if (!value.isObject())
+            continue;
+        CrosshairProfile profile = CrosshairProfile::fromJson(value.toObject());
+        if (profile.isValid())
+            newProfiles.append(profile);
+    }
+    if (newProfiles.isEmpty()) {
+        if (error)
+            *error = tr("Keine gültigen Profile in der Konfiguration.");
+        return false;
+    }
+
+    // Remove duplicate ids defensively.
+    QSet<QString> seen;
+    for (int i = newProfiles.size() - 1; i >= 0; --i) {
+        if (seen.contains(newProfiles.at(i).id))
+            newProfiles[i].id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        seen.insert(newProfiles.at(i).id);
+    }
+
+    m_profiles = newProfiles;
+
+    m_rules.clear();
+    const QJsonArray ruleArray = root.value(QStringLiteral("rules")).toArray();
+    for (const QJsonValue &value : ruleArray) {
+        if (!value.isObject())
+            continue;
+        GameRule rule = GameRule::fromJson(value.toObject());
+        if (rule.isValid())
+            m_rules.append(rule);
+    }
+
+    m_favoriteIds.clear();
+    const QJsonArray favoriteArray = root.value(QStringLiteral("favoriteIds")).toArray();
+    for (const QJsonValue &value : favoriteArray) {
+        const QString favoriteId = value.toString().trimmed();
+        if (!favoriteId.isEmpty() && !m_favoriteIds.contains(favoriteId))
+            m_favoriteIds.append(favoriteId);
+    }
+
+    m_autoMode = root.value(QStringLiteral("autoMode")).toBool(m_autoMode);
+    m_paused = root.value(QStringLiteral("paused")).toBool(m_paused);
+    m_overlayEnabled = root.value(QStringLiteral("overlayEnabled")).toBool(m_overlayEnabled);
+    m_hideSettingsOnGameStart =
+        root.value(QStringLiteral("hideSettingsOnGameStart")).toBool(m_hideSettingsOnGameStart);
+    m_monitorName = root.value(QStringLiteral("monitorName")).toString().trimmed();
+
+    m_activeId = root.value(QStringLiteral("activeProfileId")).toString();
+    if (indexOfProfile(m_activeId) < 0)
+        m_activeId = m_profiles.first().id;
+    m_activeObject->setProfile(m_profiles.at(indexOfProfile(m_activeId)), false);
+
+    ensureRuleProfilesValid();
+    emit profilesChanged();
+    emit rulesChanged();
+    scheduleSave();
+    return true;
 }

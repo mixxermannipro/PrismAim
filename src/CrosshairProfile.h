@@ -25,6 +25,7 @@ struct CrosshairProfile
     bool linkedLength = true;
     int thickness = 2;
     int gap = 2;
+    bool roundedCaps = false;     // rounded line ends (web parity)
 
     // Colour and visibility
     QColor color = QColor(QStringLiteral("#00FFFF"));
@@ -69,6 +70,11 @@ struct CrosshairProfile
     int offsetY = 0;
     QString monitor;              // empty => primary screen
 
+    // Reactive sensors (web feature).  Stored and round-tripped verbatim so
+    // the desktop overlay never loses data; the overlay itself renders the
+    // static profile (sensor dynamics are a preview-only feature).
+    QJsonObject sensors;
+
     static CrosshairProfile defaults();
     static CrosshairProfile fromVariantMap(const QVariantMap &map);
     static CrosshairProfile fromJson(const QJsonObject &object);
@@ -80,6 +86,15 @@ struct CrosshairProfile
     void normalize();
 
     bool isValid() const;
+
+    friend inline bool operator==(const CrosshairProfile &lhs, const CrosshairProfile &rhs)
+    {
+        return lhs.toJson() == rhs.toJson();
+    }
+    friend inline bool operator!=(const CrosshairProfile &lhs, const CrosshairProfile &rhs)
+    {
+        return !(lhs == rhs);
+    }
 };
 
 using CrosshairProfileList = QList<CrosshairProfile>;

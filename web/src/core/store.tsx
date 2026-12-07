@@ -18,9 +18,24 @@ import {
   SAMPLE_PROCESSES,
 } from './presets';
 import { parseAnyCrosshairCode } from './shareCodes';
+import {
+  detectDesktopApp,
+  getOverlayStatus,
+  hideMainWindow,
+  listenOverlayEvent,
+  pushOverlayConfig,
+  pushOverlayEnabled,
+  type OverlayEventMap,
+  type OverlayEventName,
+  type OverlayReadyPayload,
+  type OverlayStatePayload,
+} from './overlayBridge';
 
 const STORAGE_KEY = 'prismaim.web.config.v2';
 const LEGACY_STORAGE_KEY = 'prismaim.web.config.v1';
+
+/** Einmalig ermitteln: Browser-Dev und Tauri-App verhalten sich unterschiedlich. */
+const IS_DESKTOP_APP = detectDesktopApp();
 
 export type PageId = 'crosshairs' | 'designer' | 'arena' | 'games' | 'settings';
 
@@ -116,6 +131,12 @@ interface PrismAimContextValue {
   version: string;
   shortcutText: string;
   configPath: string;
+  /** Läuft die UI in der Tauri-App? */
+  isDesktopApp: boolean;
+  /** Ist die native Overlay-Engine (Linux-Sidecar) verbunden? */
+  overlayAvailable: boolean;
+  /** Nutzt das Overlay LayerShell (Wayland)? */
+  overlayLayerShell: boolean;
   toastMessage: string | null;
   page: PageId;
   setPage: (page: PageId) => void;
@@ -164,6 +185,8 @@ interface PrismAimContextValue {
   setMonitorName: (monitor: string) => void;
   toggleMainActivate: () => void;
   toggleOverlayTest: () => void;
+  /** Hauptfenster verstecken (Tauri; F2 holt es systemweit zurück). */
+  hideAppWindow: () => void;
 }
 
 const PrismAimContext = createContext<PrismAimContextValue | null>(null);
@@ -188,6 +211,135 @@ export const PrismAimProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setToastMessage(msg);
   }, []);
 
+  // -------------------------------------------------------------------------
+  // Native Overlay-Engine (Tauri): Verbindung, Events, Config-Sync
+  // -------------------------------------------------------------------------
+  const [overlayReady, setOverlayReady] = useState<OverlayReadyPayload | null>(null);
+  const [overlayAvailable, setOverlayAvailable] = useState(false);
+  const [nativeState, setNativeState] = useState<OverlayStatePayload | null>(null);
+  const [nativeGame, setNativeGame] = useState<{ running: boolean; name: string } | null>(null);
+
+  // Immer die aktuelle Config für Event-Handler ohne stale closure.
+  const configRef = useRef(config);
+  configRef.current = config;
+
+  useEffect(() => {
+    if (!IS_DESKTOP_APP) return undefined;
+
+    let disposed = false;
+    const unlisteners: Array<() => void> = [];
+
+    const register = <K extends OverlayEventName>(
+      name: K,
+      handler: (payload: OverlayEventMap[K]) => void
+    ) => {
+      void listenOverlayEvent(name, handler)
+        .then((unlisten) => {
+          if (disposed) unlisten();
+          else unlisteners.push(unlisten);
+        })
+        .catch(() => {
+          // Kein Tauri-Event-System erreichbar (z. B. Browser-Dev).
+        });
+    };
+
+    const applyReady = (ready: OverlayReadyPayload) => {
+      setOverlayReady(ready);
+      setOverlayAvailable(true);
+      // Web-UI ist die Quelle der Wahrheit: komplette Config zum Sidecar.
+      void pushOverlayConfig(configRef.current);
+    };
+
+    register('overlay-ready', (ready) => {
+      applyReady(ready);
+    });
+
+    register('overlay-state', (next) => {
+      setNativeState(next);
+      // Nur bei echtem Spielstart spiegeln: Dort wählt der Sidecar das
+      // Regel-Profil. Manuelle Profilwahl der UI bleibt unangetastet.
+      if (next.activeGame) {
+        setState((prev) => {
+          if (!prev.config.profiles.some((p) => p.id === next.activeProfileId)) return prev;
+          if (prev.config.activeProfileId === next.activeProfileId) return prev;
+          return {
+            config: { ...prev.config, activeProfileId: next.activeProfileId },
+            undoStack: [],
+            redoStack: [],
+          };
+        });
+      }
+    });
+
+    register('overlay-game', (game) => {
+      setNativeGame({ running: game.running, name: game.name });
+    });
+
+    register('overlay-visibility', (visibility) => {
+      setNativeState((prev) =>
+        prev ? { ...prev, overlayVisible: visibility.visible } : prev
+      );
+    });
+
+    // F2 wird komplett vom Backend verarbeitet (Fenster togglen).
+    register('overlay-shortcut', () => {});
+
+    register('overlay-error', (error) => {
+      showToast(`Overlay: ${error.message || 'Unbekannter Fehler'}`);
+    });
+
+    register('overlay-exit', () => {
+      setOverlayAvailable(false);
+      setNativeState(null);
+      setNativeGame(null);
+      showToast('Overlay-Engine beendet – App bitte neu starten');
+    });
+
+    register('overlay-unavailable', (payload) => {
+      setOverlayAvailable(false);
+      showToast(
+        payload.reason
+          ? `Overlay nicht verfügbar: ${payload.reason}`
+          : 'Overlay-Engine nicht verfügbar'
+      );
+    });
+
+    const bootstrap = async () => {
+      // Listener hängen bereits; ein evtl. verpasstes ready-Event liefert
+      // das Backend jetzt aus seinem Cache.
+      const status = await getOverlayStatus();
+      if (disposed || !status) return;
+      if (status.ready) applyReady(status.ready);
+      if (status.lastState) setNativeState(status.lastState);
+      if (!status.platformSupported) {
+        showToast('Natives Overlay ist nur unter Linux verfügbar');
+      } else if (!status.running) {
+        showToast('Overlay-Engine konnte nicht gestartet werden');
+      }
+    };
+    void bootstrap();
+
+    return () => {
+      disposed = true;
+      for (const unlisten of unlisteners) unlisten();
+    };
+  }, [showToast]);
+
+  // Config-Änderungen gebündelt (250 ms) an den Sidecar schicken.
+  useEffect(() => {
+    if (!IS_DESKTOP_APP || !overlayAvailable) return undefined;
+    const timer = window.setTimeout(() => {
+      void pushOverlayConfig(config);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [config, overlayAvailable]);
+
+  // Overlay-Schalter sofort weitergeben (Force-Overlay-Logik liegt im Sidecar).
+  useEffect(() => {
+    if (!IS_DESKTOP_APP || !overlayAvailable) return;
+    void pushOverlayEnabled(config.overlayEnabled);
+  }, [config.overlayEnabled, overlayAvailable]);
+
   useEffect(() => {
     if (!toastMessage) return;
     const t = window.setTimeout(() => setToastMessage(null), 2600);
@@ -211,22 +363,35 @@ export const PrismAimProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return config.rules.find((r) => r.id === activeGameRuleId)?.gameName ?? '';
   }, [activeGameRuleId, config.rules]);
 
-  const overlayVisible = useMemo(() => {
+  // Echte Spielerkennung des Sidecars (Tauri) hat Vorrang vor der Simulation.
+  const nativeGameName =
+    IS_DESKTOP_APP && overlayAvailable
+      ? nativeState?.activeGame || (nativeGame?.running ? nativeGame.name : '')
+      : '';
+  const effectiveGameName = nativeGameName || activeGameName;
+
+  const localOverlayVisible = useMemo(() => {
     const manual = !config.autoMode;
     const gameRunning = activeGameName.length > 0;
     return config.overlayEnabled && !config.paused && (manual || gameRunning || forceOverlay);
   }, [config.overlayEnabled, config.paused, config.autoMode, activeGameName, forceOverlay]);
+
+  // Im Tauri-Modus zählt die tatsächliche Sichtbarkeit des nativen Overlays.
+  const overlayVisible =
+    IS_DESKTOP_APP && overlayAvailable && nativeState
+      ? nativeState.overlayVisible
+      : localOverlayVisible;
 
   const statusText = useMemo(() => {
     if (config.paused) return 'Pausiert';
     if (!config.autoMode) {
       return config.overlayEnabled ? 'Overlay aktiv' : 'Bereit';
     }
-    if (activeGameName.length > 0) {
-      return `Erkannt: ${activeGameName}`;
+    if (effectiveGameName.length > 0) {
+      return `Erkannt: ${effectiveGameName}`;
     }
     return 'Automatik bereit';
-  }, [config.paused, config.autoMode, config.overlayEnabled, activeGameName]);
+  }, [config.paused, config.autoMode, config.overlayEnabled, effectiveGameName]);
 
   const selectProfile = useCallback((id: string) => {
     setState((prev) => {
@@ -717,6 +882,12 @@ export const PrismAimProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [overlayVisible]);
 
+  const hideAppWindow = useCallback(() => {
+    if (!IS_DESKTOP_APP) return;
+    void hideMainWindow();
+    showToast('App versteckt · F2 holt sie zurück');
+  }, [showToast]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -726,7 +897,10 @@ export const PrismAimProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       if (e.key === 'F2') {
         e.preventDefault();
-        toggleMainActivate();
+        // In der Tauri-App gehört F2 dem systemweiten Global-Shortcut im
+        // Sidecar (Fenster zeigen/verstecken). Nur im Browser schaltet F2
+        // weiterhin das Overlay.
+        if (!IS_DESKTOP_APP) toggleMainActivate();
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key === ',') {
@@ -754,11 +928,16 @@ export const PrismAimProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       overlayVisible,
       statusText,
       activeGameRuleId,
-      activeGameName,
-      monitors: ['Browser-Viewport (Primär)'],
-      version: '2.0.0',
+      activeGameName: effectiveGameName,
+      monitors: overlayReady?.monitors?.length
+        ? overlayReady.monitors
+        : ['Browser-Viewport (Primär)'],
+      version: overlayReady?.tauriVersion || '1.3.0',
       shortcutText: 'F2',
-      configPath: 'localStorage://prismaim.web.config.v2',
+      configPath: overlayReady?.configPath || 'localStorage://prismaim.web.config.v2',
+      isDesktopApp: IS_DESKTOP_APP,
+      overlayAvailable,
+      overlayLayerShell: overlayReady?.layerShell ?? false,
       toastMessage,
       page,
       setPage,
@@ -799,6 +978,7 @@ export const PrismAimProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setMonitorName,
       toggleMainActivate,
       toggleOverlayTest,
+      hideAppWindow,
     }),
     [
       config,
@@ -806,7 +986,9 @@ export const PrismAimProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       overlayVisible,
       statusText,
       activeGameRuleId,
-      activeGameName,
+      effectiveGameName,
+      overlayReady,
+      overlayAvailable,
       toastMessage,
       page,
       showToast,
@@ -845,6 +1027,7 @@ export const PrismAimProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setMonitorName,
       toggleMainActivate,
       toggleOverlayTest,
+      hideAppWindow,
     ]
   );
 

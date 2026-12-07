@@ -111,11 +111,13 @@ export const GamesPage: React.FC = () => {
             <div className="min-w-0">
               <div className="text-[14px] font-semibold text-[#F5F5F7]">{statusText}</div>
               <div className="mt-0.5 text-[12px] text-[#8E8E93]">
-                {activeGameName
+                {activeGameRuleId
                   ? `Simulierter Spielstart aktiv · ${activeRuleCount} von ${config.rules.length} Regeln aktiv`
-                  : config.autoMode
-                    ? `Wartet auf ein bekanntes Spiel · ${activeRuleCount} von ${config.rules.length} Regeln aktiv`
-                    : `Manueller Modus · ${activeRuleCount} von ${config.rules.length} Regeln bereit`}
+                  : activeGameName
+                    ? `Spiel erkannt · ${activeRuleCount} von ${config.rules.length} Regeln aktiv`
+                    : config.autoMode
+                      ? `Wartet auf ein bekanntes Spiel · ${activeRuleCount} von ${config.rules.length} Regeln aktiv`
+                      : `Manueller Modus · ${activeRuleCount} von ${config.rules.length} Regeln bereit`}
               </div>
             </div>
 

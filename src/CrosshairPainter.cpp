@@ -82,7 +82,7 @@ void drawCross(QPainter &painter, const CrosshairProfile &p, const Metrics &m, i
     const int gap = m.gap;
 
     painter.save();
-    painter.setRenderHint(QPainter::Antialiasing, p.rotation != 0);
+    painter.setRenderHint(QPainter::Antialiasing, p.rotation != 0 || p.roundedCaps);
     painter.setPen(Qt::NoPen);
     painter.setBrush(color);
 
@@ -95,14 +95,28 @@ void drawCross(QPainter &painter, const CrosshairProfile &p, const Metrics &m, i
     const int horizontalTop = oy - t / 2;
     const int verticalLeft = ox - t / 2;
 
+    // Rounded line ends (web parity): drawRoundedRect clamps the radius to
+    // half of the rect's width/height automatically.
+    const qreal capRadius = p.roundedCaps ? t / 2.0 : 0.0;
+    auto fillLine = [&painter, capRadius](const QRect &rect) {
+        if (capRadius > 0.5) {
+            const qreal r = qMin(capRadius, qMin(rect.width() / 2.0, rect.height() / 2.0));
+            if (r > 0.5) {
+                painter.drawRoundedRect(QRectF(rect), r, r);
+                return;
+            }
+        }
+        painter.drawRect(rect);
+    };
+
     if (m.lengthX > 0) {
-        painter.drawRect(QRect(ox - gap - m.lengthX - expand, horizontalTop, lx, t));
-        painter.drawRect(QRect(ox + gap - expand, horizontalTop, lx, t));
+        fillLine(QRect(ox - gap - m.lengthX - expand, horizontalTop, lx, t));
+        fillLine(QRect(ox + gap - expand, horizontalTop, lx, t));
     }
     if (m.lengthY > 0) {
         if (p.showTopLine)
-            painter.drawRect(QRect(verticalLeft, oy - gap - m.lengthY - expand, t, ly));
-        painter.drawRect(QRect(verticalLeft, oy + gap - expand, t, ly));
+            fillLine(QRect(verticalLeft, oy - gap - m.lengthY - expand, t, ly));
+        fillLine(QRect(verticalLeft, oy + gap - expand, t, ly));
     }
 
     painter.restore();
@@ -142,7 +156,7 @@ void drawCircle(QPainter &painter, const CrosshairProfile &p, const Metrics &m, 
     const qreal radius = m.circleRadius;
     QPen pen(color);
     pen.setWidth(width);
-    pen.setCapStyle(Qt::FlatCap);
+    pen.setCapStyle(p.roundedCaps ? Qt::RoundCap : Qt::FlatCap);
     pen.setJoinStyle(Qt::RoundJoin);
     if (p.circleDashed) {
         pen.setStyle(Qt::CustomDashLine);
@@ -203,13 +217,26 @@ void drawOuter(QPainter &painter, const CrosshairProfile &p, const Metrics &m, i
     const int left = ox - t / 2;
 
     painter.save();
-    painter.setRenderHint(QPainter::Antialiasing, false);
+    painter.setRenderHint(QPainter::Antialiasing, p.roundedCaps);
     painter.setPen(Qt::NoPen);
     painter.setBrush(color);
-    painter.drawRect(QRect(ox - gap - m.outerLength - expand, left, length, t));
-    painter.drawRect(QRect(ox + gap - expand, left, length, t));
-    painter.drawRect(QRect(left, oy - gap - m.outerLength - expand, t, length));
-    painter.drawRect(QRect(left, oy + gap - expand, t, length));
+
+    const qreal capRadius = p.roundedCaps ? t / 2.0 : 0.0;
+    auto fillLine = [&painter, capRadius](const QRect &rect) {
+        if (capRadius > 0.5) {
+            const qreal r = qMin(capRadius, qMin(rect.width() / 2.0, rect.height() / 2.0));
+            if (r > 0.5) {
+                painter.drawRoundedRect(QRectF(rect), r, r);
+                return;
+            }
+        }
+        painter.drawRect(rect);
+    };
+
+    fillLine(QRect(ox - gap - m.outerLength - expand, left, length, t));
+    fillLine(QRect(ox + gap - expand, left, length, t));
+    fillLine(QRect(left, oy - gap - m.outerLength - expand, t, length));
+    fillLine(QRect(left, oy + gap - expand, t, length));
     painter.restore();
 }
 

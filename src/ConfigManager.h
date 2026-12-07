@@ -34,13 +34,16 @@ class ConfigManager : public QObject
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
 
 public:
-    explicit ConfigManager(QObject *parent = nullptr, const QString &configDirectory = QString());
+    explicit ConfigManager(QObject *parent = nullptr, const QString &configDirectory = QString(),
+                           bool seedPresets = true);
     ~ConfigManager() override;
 
     ProfileObject *activeProfile() const { return m_activeObject; }
     QString activeProfileId() const { return m_activeId; }
     QVariantList profiles() const;
     QVariantList rules() const;
+    QStringList favoriteIds() const { return m_favoriteIds; }
+    void setFavoriteIds(const QStringList &ids);
 
     bool autoMode() const { return m_autoMode; }
     void setAutoMode(bool value);
@@ -54,6 +57,15 @@ public:
     void setMonitorName(const QString &value);
     QString configFilePath() const;
     QString lastError() const { return m_lastError; }
+
+    /** Full configuration as the web UI expects it (round-trip safe). */
+    QJsonObject configJson() const;
+
+    /**
+     * Applies a complete web-format configuration atomically.  Returns false
+     * and fills \a error when the payload is unusable (e.g. no profiles).
+     */
+    bool applyExternalConfig(const QJsonObject &root, QString *error = nullptr);
 
     const CrosshairProfileList &profileList() const { return m_profiles; }
     const QList<GameRule> &ruleList() const { return m_rules; }
@@ -120,6 +132,8 @@ private:
     bool m_overlayEnabled = false;
     bool m_hideSettingsOnGameStart = true;
     QString m_monitorName;
+    QStringList m_favoriteIds;
+    bool m_seedPresets = true;
 
     QTimer m_saveTimer;
     QTimer m_profilesNotifyTimer;

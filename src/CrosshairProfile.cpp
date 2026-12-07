@@ -69,6 +69,7 @@ CrosshairProfile CrosshairProfile::fromVariantMap(const QVariantMap &map)
     p.linkedLength = boolValue(map, "linkedLength", p.linkedLength);
     p.thickness = clampedInt(map, "thickness", p.thickness, 1, 12);
     p.gap = clampedInt(map, "gap", p.gap, 0, 60);
+    p.roundedCaps = boolValue(map, "roundedCaps", p.roundedCaps);
 
     p.color = colorValue(map, "color", p.color);
     p.opacity = clampedInt(map, "opacity", p.opacity, 10, 100);
@@ -118,6 +119,10 @@ CrosshairProfile CrosshairProfile::fromVariantMap(const QVariantMap &map)
     p.offsetY = clampedInt(map, "offsetY", p.offsetY, -50, 50);
     p.monitor = map.value(QStringLiteral("monitor")).toString().trimmed();
 
+    const QJsonValue sensorsValue = QJsonValue::fromVariant(map.value(QStringLiteral("sensors")));
+    if (sensorsValue.isObject())
+        p.sensors = sensorsValue.toObject();
+
     p.normalize();
     return p;
 }
@@ -141,6 +146,7 @@ QVariantMap CrosshairProfile::toVariantMap() const
     map.insert(QStringLiteral("linkedLength"), linkedLength);
     map.insert(QStringLiteral("thickness"), thickness);
     map.insert(QStringLiteral("gap"), gap);
+    map.insert(QStringLiteral("roundedCaps"), roundedCaps);
     map.insert(QStringLiteral("color"), color.name(QColor::HexRgb));
     map.insert(QStringLiteral("opacity"), opacity);
     map.insert(QStringLiteral("dotEnabled"), dotEnabled);
@@ -170,6 +176,8 @@ QVariantMap CrosshairProfile::toVariantMap() const
     map.insert(QStringLiteral("offsetX"), offsetX);
     map.insert(QStringLiteral("offsetY"), offsetY);
     map.insert(QStringLiteral("monitor"), monitor);
+    if (!sensors.isEmpty())
+        map.insert(QStringLiteral("sensors"), QJsonValue(sensors).toVariant());
     return map;
 }
 

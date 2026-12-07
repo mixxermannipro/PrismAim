@@ -324,6 +324,32 @@ Google AI Studio als eigenständige App. Der Code liegt im Unterordner `web/`
 (React + Vite), der Desktop-Wrapper nutzt **Tauri 2** (`web/src-tauri/`).
 Die Qt-App bleibt davon unangetastet – beide können parallel installiert sein.
 
+### Beziehen
+
+Fertige Pakete gibt es im [GitHub-Release v1.2.0](https://github.com/mixxermannipro/PrismAim/releases/tag/v1.2.0):
+
+| Plattform | Paket | Hinweis |
+|---|---|---|
+| Linux | `.AppImage` | für den Autoupdater; einfach ausführbar machen und starten |
+| Linux | `.deb` / `.rpm` | für die Systeminstallation |
+| Windows | `.msi` / `setup.exe` | Installer |
+| macOS | `.dmg` (Apple Silicon und Intel) | siehe Hinweis unten |
+
+**macOS-Hinweis:** Die App ist *nicht* mit einem Apple-Developer-Zertifikat
+signiert und nicht notarisert. Gatekeeper meldet deshalb beim ersten Start
+eine Warnung („der Entwickler kann nicht bestätigt werden" oder „beschädigt").
+So öffnest du sie trotzdem:
+
+1. Beim ersten Start: Rechtsklick auf die App → **Öffnen** → im Dialog erneut
+   **Öffnen**. Alternativ: Systemeinstellungen → Datenschutz & Sicherheit →
+   „Trotzdem öffnen" klicken.
+2. Falls macOS die App als „beschädigt" markiert (Quarantäne-Attribut), im
+   Terminal: `xattr -dr com.apple.quarantine /Pfad/zur/PrismAim\ Studio.app`
+
+Der Autoupdater funktioniert auf macOS ebenfalls, prüft aber nur auf
+Übereinstimmung der Signatur – neue Versionen werden weiterhin über den
+Release-Link installiert.
+
 ### Im Browser entwickeln
 
 ```bash

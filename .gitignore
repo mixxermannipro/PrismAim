@@ -20,3 +20,12 @@ Thumbs.db
 
 # Local runtime data
 *.log
+
+# Web-Studio / Tauri
+web/node_modules/
+web/dist/
+web/src-tauri/target/
+web/src-tauri/gen/
+*.tauri/
+*.key
+*.key.pem

@@ -932,7 +932,7 @@ export const PrismAimProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       monitors: overlayReady?.monitors?.length
         ? overlayReady.monitors
         : ['Browser-Viewport (Primär)'],
-      version: overlayReady?.tauriVersion || '1.3.0',
+      version: overlayReady?.tauriVersion || '1.3.2',
       shortcutText: 'F2',
       configPath: overlayReady?.configPath || 'localStorage://prismaim.web.config.v2',
       isDesktopApp: IS_DESKTOP_APP,

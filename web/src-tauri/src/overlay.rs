@@ -78,10 +78,14 @@ impl OverlayManager {
         let bin = resolve_sidecar_path(&app)
             .ok_or_else(|| "Overlay-Sidecar (prismaim-overlay) wurde nicht gefunden.".to_string())?;
 
-        let mut child = Command::new(&bin)
+        let mut command = Command::new(&bin);
+        command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
+            .stderr(Stdio::inherit());
+        sanitize_sidecar_environment(&mut command);
+
+        let mut child = command
             .spawn()
             .map_err(|e| format!("Sidecar konnte nicht gestartet werden: {e}"))?;
 
@@ -300,6 +304,38 @@ fn toggle_main_window(app: &AppHandle) {
 }
 
 // ---------------------------------------------------------------------------
+// Sidecar-Umgebung
+// ---------------------------------------------------------------------------
+
+/// Entfernt Qt-/Bibliotheks-Variablen, die der AppImage-Launcher setzt.
+///
+/// Der AppImage-Runtime setzt `LD_LIBRARY_PATH` auf die gebündelten
+/// Bibliotheken. Dadurch lädt der Sidecar die mitgelieferten Qt6-Bibliotheken,
+/// zu denen aber keine Plattform-Plugins (`wayland`, `xcb`) gebündelt sind.
+/// Qt findet dann keinen Plugin-Pfad und bricht mit
+/// „Could not find the Qt platform plugin“ ab.
+///
+/// Mit einer sauberen Umgebung nutzt der Sidecar die System-Qt-Installation
+/// samt passender Plugins. Die AppImage-Dokumentation verlangt ohnehin
+/// Qt 6.5+, LayerShellQt und KF6 GlobalAccel auf dem System.
+fn sanitize_sidecar_environment(command: &mut Command) {
+    const VARIABLES: [&str; 3] = [
+        "LD_LIBRARY_PATH",
+        "QT_PLUGIN_PATH",
+        "QT_QPA_PLATFORM_PLUGIN_PATH",
+    ];
+
+    for variable in VARIABLES {
+        if std::env::var_os(variable).is_some() {
+            log::info!("Sidecar: entferne geerbte Umgebungsvariable {variable}");
+        }
+        // Immer entfernen: Auch ein Wert, den nur der AppImage-Launcher setzt,
+        // darf nicht an den Sidecar weitergegeben werden.
+        command.env_remove(variable);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Sidecar-Pfad Auflösung
 // ---------------------------------------------------------------------------
 
@@ -399,4 +435,32 @@ pub fn overlay_hide_window(app: AppHandle) -> Value {
 pub fn overlay_show_window(app: AppHandle) -> Value {
     show_main_window(&app);
     json!({ "ok": true })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sidecar_environment_drops_appimage_qt_variables() {
+        let mut command = Command::new("true");
+        command
+            .env("LD_LIBRARY_PATH", "/tmp/appimage/lib")
+            .env("QT_PLUGIN_PATH", "/tmp/appimage/qt5/plugins")
+            .env("QT_QPA_PLATFORM_PLUGIN_PATH", "/tmp/appimage/plugins");
+
+        sanitize_sidecar_environment(&mut command);
+
+        let envs: std::collections::HashMap<_, _> = command
+            .get_envs()
+            .map(|(key, value)| (key.to_owned(), value.map(|v| v.to_owned())))
+            .collect();
+
+        assert_eq!(envs.get(std::ffi::OsStr::new("LD_LIBRARY_PATH")), Some(&None));
+        assert_eq!(envs.get(std::ffi::OsStr::new("QT_PLUGIN_PATH")), Some(&None));
+        assert_eq!(
+            envs.get(std::ffi::OsStr::new("QT_QPA_PLATFORM_PLUGIN_PATH")),
+            Some(&None)
+        );
+    }
 }
